@@ -93,25 +93,30 @@ test('HTML in a report is shown as text, not run', async ({ page }) => {
   expect(await page.evaluate(() => 'hacked' in window)).toBe(false);
 });
 
-test('photo metadata is removed', async ({ page }) => {
-  expect(readFileSync(gpsPhoto).includes('SecretCam')).toBe(true);
+test.describe('photo contents', () => {
+  // The security policy stops the page from fetching its own image, which this test has to do.
+  test.use({ bypassCSP: true });
 
-  await page.goto('/report');
-  await page.getByLabel('Photo (optional)').setInputFiles(gpsPhoto);
-  await expect(page.getByAltText('Your selected photo')).toBeVisible();
-  await fillReport(page, 'Photo Square', 'With a photo');
-  await page.getByRole('button', { name: 'Submit report' }).click();
+  test('photo metadata is removed', async ({ page }) => {
+    expect(readFileSync(gpsPhoto).includes('SecretCam')).toBe(true);
 
-  const image = page.getByAltText('Submitted for Photo Square');
-  await expect(image).toBeVisible();
-  const bytes = await image.evaluate(async (img) => {
-    const response = await fetch((img as HTMLImageElement).src);
-    return [...new Uint8Array(await response.arrayBuffer())];
+    await page.goto('/report');
+    await page.getByLabel('Photo (optional)').setInputFiles(gpsPhoto);
+    await expect(page.getByAltText('Your selected photo')).toBeVisible();
+    await fillReport(page, 'Photo Square', 'With a photo');
+    await page.getByRole('button', { name: 'Submit report' }).click();
+
+    const image = page.getByAltText('Submitted for Photo Square');
+    await expect(image).toBeVisible();
+    const bytes = await image.evaluate(async (img) => {
+      const response = await fetch((img as HTMLImageElement).src);
+      return [...new Uint8Array(await response.arrayBuffer())];
+    });
+    const output = Buffer.from(bytes);
+    expect(output.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8])); // Still a JPEG.
+    expect(output.includes('Exif')).toBe(false);
+    expect(output.includes('SecretCam')).toBe(false);
   });
-  const output = Buffer.from(bytes);
-  expect(output.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8])); // Still a JPEG.
-  expect(output.includes('Exif')).toBe(false);
-  expect(output.includes('SecretCam')).toBe(false);
 });
 
 test('a photo can be removed and chosen again', async ({ page }) => {

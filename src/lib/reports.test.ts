@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { en } from '../i18n/en';
 import { LIMITS, timeAgo, timeLeft, validateReport } from './reports';
 
 describe('validateReport', () => {
@@ -30,7 +31,7 @@ describe('timeAgo', () => {
     [24 * 60 * minute, '1 day ago'],
     [48 * 60 * minute, '2 days ago'],
   ])('formats %i ms', (elapsed, expected) => {
-    expect(timeAgo(1_000, 1_000 + elapsed)).toBe(expected);
+    expect(timeAgo(1_000, 1_000 + elapsed, en.time)).toBe(expected);
   });
 });
 
@@ -43,6 +44,6 @@ describe('timeLeft', () => {
     [60 * minute, '1 hr left'],
     [6 * 60 * minute, '6 hr left'],
   ])('formats %i ms', (remaining, expected) => {
-    expect(timeLeft(1_000 + remaining, 1_000)).toBe(expected);
+    expect(timeLeft(1_000 + remaining, 1_000, en.time)).toBe(expected);
   });
 });

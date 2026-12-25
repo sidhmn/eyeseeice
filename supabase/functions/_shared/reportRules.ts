@@ -19,19 +19,15 @@ export function roundPin({ latitude, longitude }: Pin): Pin {
   return { latitude: round(latitude), longitude: round(longitude) };
 }
 
-export type FieldErrors = Partial<Record<keyof ReportText, string>>;
+export type FieldProblem = 'missing' | 'too-long';
+export type FieldErrors = Partial<Record<keyof ReportText, FieldProblem>>;
 
-/** Expects trimmed values. Returns one message per invalid field. */
+/** Expects trimmed values. Returns the problem with each invalid field. */
 export function validateReport(report: ReportText): FieldErrors {
   const errors: FieldErrors = {};
-
-  if (!report.location) errors.location = 'Enter a location.';
-  else if (report.location.length > LIMITS.location)
-    errors.location = `Keep the location under ${LIMITS.location + 1} characters.`;
-
-  if (!report.description) errors.description = 'Describe what you saw.';
-  else if (report.description.length > LIMITS.description)
-    errors.description = `Keep the description under ${LIMITS.description + 1} characters.`;
-
+  for (const field of ['location', 'description'] as const) {
+    if (!report[field]) errors[field] = 'missing';
+    else if (report[field].length > LIMITS[field]) errors[field] = 'too-long';
+  }
   return errors;
 }

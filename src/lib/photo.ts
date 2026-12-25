@@ -9,21 +9,26 @@ export interface CleanPhoto {
   url: string;
 }
 
-/** An error whose message is safe to show to the user. */
-export class PhotoError extends Error {}
+export type PhotoProblem = 'type' | 'size' | 'unreadable';
+
+export class PhotoError extends Error {
+  constructor(readonly problem: PhotoProblem) {
+    super(problem);
+  }
+}
 
 /**
  * Redraws the image and keeps only its pixels. This drops all metadata, including GPS location.
  */
 export async function cleanPhoto(file: File): Promise<CleanPhoto> {
-  if (!ACCEPTED_TYPES.includes(file.type)) throw new PhotoError('Choose a JPG, PNG or WebP photo.');
-  if (file.size > MAX_BYTES) throw new PhotoError('Choose a photo smaller than 10 MB.');
+  if (!ACCEPTED_TYPES.includes(file.type)) throw new PhotoError('type');
+  if (file.size > MAX_BYTES) throw new PhotoError('size');
 
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new PhotoError('That photo could not be read. Try another one.');
+    throw new PhotoError('unreadable');
   }
 
   const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
@@ -42,6 +47,6 @@ export async function cleanPhoto(file: File): Promise<CleanPhoto> {
   const blob = context
     ? await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
     : null;
-  if (!blob) throw new PhotoError('That photo could not be processed. Try another one.');
+  if (!blob) throw new PhotoError('unreadable');
   return { blob, url: URL.createObjectURL(blob) };
 }

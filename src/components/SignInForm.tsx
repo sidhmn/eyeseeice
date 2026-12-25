@@ -1,34 +1,36 @@
 import { type SubmitEvent, useState } from 'react';
-import { signIn, SignInError } from '../lib/moderation';
+import { useText } from '../i18n/language';
+import { signIn, SignInError, type SignInProblem } from '../lib/moderation';
 
 export function SignInForm({ onSignedIn }: { onSignedIn: () => void }) {
-  const [error, setError] = useState('');
+  const [problem, setProblem] = useState<SignInProblem>();
   const [signingIn, setSigningIn] = useState(false);
+  const { moderate: text, signInErrors } = useText();
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (signingIn) return;
     const form = new FormData(event.currentTarget);
-    setError('');
+    setProblem(undefined);
     setSigningIn(true);
     try {
       await signIn(String(form.get('email')), String(form.get('password')));
       onSignedIn();
-    } catch (problem) {
-      setError(problem instanceof SignInError ? problem.message : 'Something went wrong. Try again.');
+    } catch (error) {
+      setProblem(error instanceof SignInError ? error.problem : 'failed');
       setSigningIn(false);
     }
   }
 
   return (
     <form onSubmit={submit}>
-      <p>Sign in with the account the project owner gave you.</p>
+      <p>{text.signInIntro}</p>
       <div className="field">
-        <label htmlFor="email">Email</label>
+        <label htmlFor="email">{text.email}</label>
         <input id="email" name="email" type="email" autoComplete="username" required />
       </div>
       <div className="field">
-        <label htmlFor="password">Password</label>
+        <label htmlFor="password">{text.password}</label>
         <input
           id="password"
           name="password"
@@ -38,9 +40,9 @@ export function SignInForm({ onSignedIn }: { onSignedIn: () => void }) {
         />
       </div>
       <button className="button" type="submit" disabled={signingIn}>
-        {signingIn ? 'Signing in…' : 'Sign in'}
+        {signingIn ? text.signingIn : text.signIn}
       </button>
-      <div role="alert">{error && <p className="error">{error}</p>}</div>
+      <div role="alert">{problem && <p className="error">{signInErrors[problem]}</p>}</div>
     </form>
   );
 }

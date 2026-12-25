@@ -23,7 +23,7 @@ export interface SubmissionStore {
   remove(id: string): Promise<void>;
 }
 
-/** An error whose message is safe to send to the user. */
+/** An error whose message is safe to send. The website shows its own translated text instead. */
 class RequestError extends Error {
   constructor(
     readonly status: number,
@@ -56,8 +56,8 @@ export async function handleSubmission(
 async function submit(request: Request, store: SubmissionStore) {
   const form = await readForm(request);
   const report = { location: readText(form, 'location'), description: readText(form, 'description') };
-  const [problem] = Object.values(validateReport(report));
-  if (problem) throw new RequestError(400, problem);
+  const [invalid] = Object.entries(validateReport(report));
+  if (invalid) throw new RequestError(400, `The ${invalid[0]} is ${invalid[1].replace('-', ' ')}.`);
   const pin = readPin(form);
   const photo = await readPhoto(form);
 

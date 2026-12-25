@@ -1,8 +1,13 @@
 import type { NewReport } from './reports';
 import { server } from './server';
 
-/** An error whose message is safe to show to the user. */
-export class SubmitError extends Error {}
+export type SubmitProblem = 'limit' | 'invalid' | 'connection' | 'failed';
+
+export class SubmitError extends Error {
+  constructor(readonly problem: SubmitProblem) {
+    super(problem);
+  }
+}
 
 /** Does nothing when no server is configured. */
 export async function sendReport(report: NewReport): Promise<void> {
@@ -27,12 +32,10 @@ export async function sendReport(report: NewReport): Promise<void> {
       signal: AbortSignal.timeout(30_000),
     });
   } catch {
-    throw new SubmitError('We couldn’t reach the server. Check your connection and try again.');
+    throw new SubmitError('connection');
   }
   if (response.ok) return;
 
-  const result = await response.json().catch(() => null);
-  throw new SubmitError(
-    typeof result?.error === 'string' ? result.error : 'Your report could not be saved. Try again.',
-  );
+  if (response.status === 429) throw new SubmitError('limit');
+  throw new SubmitError(response.status < 500 ? 'invalid' : 'failed');
 }

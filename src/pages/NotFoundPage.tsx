@@ -1,12 +1,14 @@
 import { Link } from 'react-router';
 import { PageTitle } from '../components/PageTitle';
+import { useText } from '../i18n/language';
 
 export function NotFoundPage() {
+  const { notFound: text } = useText();
   return (
     <>
-      <PageTitle title="Page not found" />
+      <PageTitle title={text.title} />
       <p>
-        That page doesn’t exist. <Link to="/activity">See recent activity</Link>
+        {text.text} <Link to="/activity">{text.link}</Link>
       </p>
     </>
   );

@@ -77,10 +77,10 @@ describe('handleSubmission', () => {
   });
 
   it.each([
-    ['no location', { description: 'x' }, 400, 'Enter a location.'],
-    ['blank text', { location: ' \0 ', description: 'x' }, 400, 'Enter a location.'],
-    ['long text', { location: 'x', description: 'x'.repeat(501) }, 400, 'Keep the description'],
-    ['a file as text', { location: new Blob(['x']), description: 'x' }, 400, 'Enter a location.'],
+    ['no location', { description: 'x' }, 400, 'The location is missing.'],
+    ['blank text', { location: ' \0 ', description: 'x' }, 400, 'The location is missing.'],
+    ['long text', { location: 'x', description: 'x'.repeat(501) }, 400, 'The description is too long.'],
+    ['a file as text', { location: new Blob(['x']), description: 'x' }, 400, 'The location is missing.'],
     ['a fake photo', { ...valid, photo: new Blob(['hi']) }, 400, 'could not be read'],
     ['text as a photo', { ...valid, photo: 'hi' }, 400, 'could not be read'],
     ['a big photo', { ...valid, photo: new Blob([new Uint8Array(5 * 1024 * 1024 + 1)]) }, 413, 'too large'],

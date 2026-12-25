@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useEffectEvent, useRef } from 'react';
+import { useText } from '../i18n/language';
 import { type Pin, roundPin } from '../../supabase/functions/_shared/reportRules.ts';
 
 export interface MapPin extends Pin {
@@ -18,23 +19,24 @@ export interface MapViewProps {
 const BOSTON: L.LatLngTuple = [42.355, -71.06];
 
 export default function MapView({ pins, onPick }: MapViewProps) {
+  const { map: text } = useText();
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map>(null);
 
-  const setStart = useEffectEvent((map: L.Map) => {
+  const setUp = useEffectEvent((map: L.Map) => {
+    L.control.zoom({ zoomInTitle: text.zoomIn, zoomOutTitle: text.zoomOut }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: `© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ${text.contributors}`,
+    }).addTo(map);
     if (pins.length === 0) map.setView(BOSTON, 12);
     else map.fitBounds(L.latLngBounds(pins.map(toLatLng)), { maxZoom: 14, padding: [40, 40] });
   });
   const pick = useEffectEvent((spot: L.LatLng) => onPick?.(toPin(spot)));
 
   useEffect(() => {
-    const map = L.map(container.current!);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution:
-        '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
-    setStart(map);
+    const map = L.map(container.current!, { zoomControl: false });
+    setUp(map);
     map.on('click', (event) => pick(event.latlng));
     mapRef.current = map;
     return () => {
@@ -51,14 +53,14 @@ export default function MapView({ pins, onPick }: MapViewProps) {
 
   return (
     <>
-      <div className="map" ref={container} role="region" aria-label="Map" />
+      <div className="map" ref={container} role="region" aria-label={text.label} />
       {onPick && (
         <button
           type="button"
           className="button secondary"
           onClick={() => onPick(toPin(mapRef.current!.getCenter()))}
         >
-          Put the pin at the map’s center
+          {text.pinAtCenter}
         </button>
       )}
     </>

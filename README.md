@@ -1,10 +1,36 @@
 # EyeSeeICE
 
-A portfolio demo of a community sighting tool where every report is reviewed before it goes public.
-**All sightings are fictional.** Without a server configured,
-reports stay in the browser's memory and disappear on refresh.
+A portfolio demo of a community sighting tool where a moderator reviews every report before it goes
+public. **All sightings are fictional.**
 
-Built with React, TypeScript and Vite. Started as a hackathon project in February 2025.
+![Four phone screens: welcome, the report form in Spanish, the activity feed and the moderator page](docs/screenshots.png)
+
+It started as a hackathon prototype in February 2025: four static pages with a report form that did
+nothing. This version was rebuilt with a working backend.
+
+## What it does
+
+- **Report** a sighting with an optional photo and map pin
+- **Review** reports as a signed-in moderator, who approves, rejects or takes them down
+- **See** approved reports in a feed and on a map until they expire after six hours
+- **Find** the Immigrant Legal Resource Center's red cards
+- **Switch** between English and Spanish
+
+## Design decisions
+
+- **Nothing is public automatically.** One false report could cause panic or lure people somewhere.
+- **The database enforces the rules**, not the website. Row-level security decides who sees what.
+- **Collect as little as possible.** No accounts or phone numbers for visitors. Photos lose their
+  metadata, pins are rounded to about 100 meters, and reports are deleted after they expire.
+- **Third parties are opt-in.** Fonts are hosted here, and the map loads only when opened.
+
+Built with React, TypeScript, Vite, Leaflet and Supabase. Tested with Vitest, Playwright and axe.
+
+## Limits
+
+This is a demo, not a service to rely on. A real launch would need committed moderators, two-factor
+sign-in for them, a CAPTCHA, a privacy policy and legal advice. The Spanish text is a draft that a
+fluent speaker has not reviewed yet.
 
 ## Run it
 
@@ -121,6 +147,20 @@ run this in the SQL editor:
 insert into public.moderators (user_id)
 select id from auth.users where email = 'moderator@example.com';
 ```
+
+## Deploy
+
+`.github/workflows/ci.yml` tests every push, then publishes `main` to GitHub Pages. One-time setup:
+in the repository's **Settings > Pages**, set **Source** to **GitHub Actions**. The older "Deploy from
+a branch" setting publishes the unbuilt source, which shows a blank page.
+
+The site is published without a server unless you add `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` under **Settings > Secrets and variables > Actions > Variables**.
+
+## Add a language
+
+Copy `src/i18n/es.ts`, translate it and add it to `LANGUAGES` in `src/i18n/language.ts`. The build
+fails if any text is missing.
 
 ## Original hackathon links
 

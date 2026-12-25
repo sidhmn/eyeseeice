@@ -23,8 +23,13 @@ export interface ReviewReport {
   photoUrl: string | null;
 }
 
-/** An error whose message is safe to show to the user. */
-export class SignInError extends Error {}
+export type SignInProblem = 'credentials' | 'attempts' | 'failed';
+
+export class SignInError extends Error {
+  constructor(readonly problem: SignInProblem) {
+    super(problem);
+  }
+}
 
 let client: SupabaseClient | undefined;
 
@@ -58,11 +63,8 @@ export function onSignedOut(callback: () => void): () => void {
 export async function signIn(email: string, password: string): Promise<void> {
   const { error } = await supabase().auth.signInWithPassword({ email, password });
   if (!error) return;
-  if (error.code === 'invalid_credentials')
-    throw new SignInError('That email or password is incorrect.');
-  if (error.status === 429)
-    throw new SignInError('Too many attempts. Wait a few minutes and try again.');
-  throw new SignInError('We couldn’t sign you in. Check your connection and try again.');
+  if (error.code === 'invalid_credentials') throw new SignInError('credentials');
+  throw new SignInError(error.status === 429 ? 'attempts' : 'failed');
 }
 
 export async function signOut(): Promise<void> {

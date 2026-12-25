@@ -38,10 +38,10 @@ test('sends the report with its cleaned photo, then shows it as pending', async 
 
 test('explains a refused report and keeps what was typed', async ({ page }) => {
   await page.route(endpoint, (route) =>
-    route.fulfill({ status: 429, json: { error: 'Too many reports.' } }),
+    route.fulfill({ status: 429, json: { error: 'Too many.' } }),
   );
   await submit(page);
-  await expect(page.getByRole('alert')).toHaveText('Too many reports.');
+  await expect(page.getByRole('alert')).toContainText('Too many reports have been sent recently');
   await expect(page.getByLabel('Location', { exact: true })).toHaveValue('Test Square');
   await expect(page.getByAltText('Your selected photo')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Submit report' })).toBeEnabled();

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
+import { useText } from './i18n/language';
 import type { NewReport, Report } from './lib/reports';
 import { sendReport } from './lib/submitReport';
 import { ActivityPage } from './pages/ActivityPage';
@@ -15,6 +16,7 @@ const ModeratePage = lazy(() =>
 );
 
 export function App() {
+  const text = useText();
   // This visitor's own reports. Kept in memory only, so refreshing the page clears the list.
   const [ownReports, setOwnReports] = useState<Report[]>([]);
 
@@ -36,7 +38,7 @@ export function App() {
         <Route
           path="moderate"
           element={
-            <Suspense fallback={<p role="status">Loading…</p>}>
+            <Suspense fallback={<p role="status">{text.loading}</p>}>
               <ModeratePage />
             </Suspense>
           }

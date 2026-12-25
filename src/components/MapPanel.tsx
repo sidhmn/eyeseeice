@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { useText } from '../i18n/language';
 import type { MapViewProps } from './MapView';
 
 const MapView = lazy(() => import('./MapView'));
@@ -6,6 +7,7 @@ const MapView = lazy(() => import('./MapView'));
 /** Contacts the map provider only after the visitor chooses to open the map. */
 export function MapPanel({ openLabel, ...map }: MapViewProps & { openLabel: string }) {
   const [open, setOpen] = useState(false);
+  const text = useText();
 
   return (
     <div className="map-panel">
@@ -15,16 +17,15 @@ export function MapPanel({ openLabel, ...map }: MapViewProps & { openLabel: stri
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {open ? 'Close map' : openLabel}
+        {open ? text.map.close : openLabel}
       </button>
       {open ? (
-        <Suspense fallback={<p role="status">Loading map…</p>}>
-          <MapView {...map} />
+        <Suspense fallback={<p role="status">{text.map.loading}</p>}>
+          {/* The key redraws the map's own controls when the language changes. */}
+          <MapView key={text.language} {...map} />
         </Suspense>
       ) : (
-        <p className="hint">
-          The map comes from OpenStreetMap, which will see your IP address and the area you view.
-        </p>
+        <p className="hint">{text.map.privacy}</p>
       )}
     </div>
   );
