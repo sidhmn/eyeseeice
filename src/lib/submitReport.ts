@@ -1,18 +1,13 @@
 import type { NewReport } from './reports';
-
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-if (Boolean(url) !== Boolean(key))
-  throw new Error('Set both VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY, or neither.');
-
-/** False when no server is configured. Reports then stay in the browser. */
-export const isConnected = Boolean(url && key);
+import { server } from './server';
 
 /** An error whose message is safe to show to the user. */
 export class SubmitError extends Error {}
 
+/** Does nothing when no server is configured. */
 export async function sendReport(report: NewReport): Promise<void> {
+  if (!server) return;
+
   const body = new FormData();
   body.set('location', report.location);
   body.set('description', report.description);
@@ -20,9 +15,9 @@ export async function sendReport(report: NewReport): Promise<void> {
 
   let response: Response;
   try {
-    response = await fetch(`${url}/functions/v1/submit-report`, {
+    response = await fetch(`${server.url}/functions/v1/submit-report`, {
       method: 'POST',
-      headers: { apikey: key! },
+      headers: { apikey: server.key },
       body,
       signal: AbortSignal.timeout(30_000),
     });

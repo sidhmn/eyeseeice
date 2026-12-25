@@ -7,7 +7,7 @@ export {
   validateReport,
 } from '../../supabase/functions/_shared/reportRules.ts';
 
-export type ReportStatus = 'pending' | 'approved';
+export type ReportStatus = 'pending' | 'approved' | 'rejected';
 
 export interface NewReport extends ReportText {
   photo?: CleanPhoto;
@@ -28,4 +28,11 @@ export function timeAgo(then: number, now: number): string {
   if (hours < 24) return `${hours} hr ago`;
   const days = Math.floor(hours / 24);
   return days === 1 ? '1 day ago' : `${days} days ago`;
+}
+
+export function timeLeft(until: number, now: number): string {
+  const minutes = Math.ceil((until - now) / 60_000);
+  if (minutes <= 0) return 'expired';
+  if (minutes < 60) return `${minutes} min left`;
+  return `${Math.floor(minutes / 60)} hr left`;
 }

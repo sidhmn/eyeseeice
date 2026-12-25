@@ -8,7 +8,7 @@ async function fillReport(page: Page, location: string, description: string) {
   await page.getByLabel('What did you see?').fill(description);
 }
 
-for (const path of ['/', '/report', '/activity', '/red-cards']) {
+for (const path of ['/', '/report', '/activity', '/red-cards', '/moderate']) {
   test(`${path} loads cleanly, stays local and fits the screen`, async ({ page, baseURL }) => {
     const problems: string[] = [];
     page.on('pageerror', (error) => problems.push(error.message));

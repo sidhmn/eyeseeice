@@ -63,6 +63,14 @@ deleted after about an hour. The hosting provider may keep its own logs of addre
 
 These limits slow down casual spam, not a determined attacker. Add a CAPTCHA before a real launch.
 
+## Moderating
+
+Moderators sign in at `/moderate` to approve, reject or take down reports. The page isn't linked from
+the site, but hiding it is not what protects it: the database rules above are. Closing the tab signs
+the moderator out.
+
+Approved reports are not shown on the Activity page yet.
+
 ## Set up Supabase
 
 Create a [Supabase](https://supabase.com) project, then run:

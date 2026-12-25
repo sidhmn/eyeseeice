@@ -301,6 +301,62 @@ h2 {
   font-weight: 700;
 }
 
+/* Moderation */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.filters button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.filters button[aria-pressed='true'] {
+  background: #fff;
+  color: #000;
+  font-weight: 700;
+}
+
+.queue-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+.queue-header h2 {
+  margin: 0;
+}
+
+.reports .review {
+  flex-direction: column;
+}
+
+.reports .review img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 24rem;
+  align-self: flex-start;
+}
+
+section + .button {
+  margin-top: 1.5rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
 /* Red cards */
 .languages {
   columns: 2;
