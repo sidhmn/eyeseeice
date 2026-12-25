@@ -210,6 +210,19 @@ describe('the server', () => {
     for (const run of [visitor, outsider]) expect((await run(photos)).rows).toEqual([]);
   });
 
+  it('stores pins to about 100 meters, and only whole, real ones', async () => {
+    const pinned = (latitude: string, longitude: string) =>
+      server(`select * from public.submit_report('p', 'pinned', 'x', false, ${latitude}, ${longitude})`);
+    await pinned('42.35549', '-71.06051');
+    const { rows } = await moderator(
+      "select latitude::float, longitude::float from public.reports where location = 'pinned'",
+    );
+    expect(rows).toEqual([{ latitude: 42.355, longitude: -71.061 }]);
+    await expect(pinned('42', 'null')).rejects.toThrow(/reports_pin_is_complete/);
+    await expect(pinned('91', '0')).rejects.toThrow(/check constraint/);
+    await expect(pinned('0', '181')).rejects.toThrow(/check constraint/);
+  });
+
   it('is held to the same limits as the form', async () => {
     const location = 'a'.repeat(LIMITS.location);
     const description = 'b'.repeat(LIMITS.description);

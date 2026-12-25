@@ -78,7 +78,7 @@ test('a report appears as pending', async ({ page }) => {
   await page.getByRole('button', { name: 'Submit report' }).click();
   const own = page.getByRole('region', { name: 'Your reports' });
   await expect(own.getByRole('listitem')).toContainText([
-    /Test Square.*A test description.*Pending review/,
+    /Test Square.*A test description.*Sent for review/,
   ]);
 });
 

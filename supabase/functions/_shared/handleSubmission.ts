@@ -1,5 +1,5 @@
 import { cleanJpeg } from './jpeg.ts';
-import { type ReportText, validateReport } from './reportRules.ts';
+import { type Pin, type ReportText, roundPin, validateReport } from './reportRules.ts';
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const MAX_BODY_BYTES = MAX_PHOTO_BYTES + 64 * 1024;
@@ -17,6 +17,7 @@ export interface SubmissionStore {
     sender: string,
     report: ReportText,
     hasPhoto: boolean,
+    pin: Pin | null,
   ): Promise<{ id: string; photoPath: string | null } | null>;
   uploadPhoto(path: string, photo: Uint8Array<ArrayBuffer>): Promise<void>;
   remove(id: string): Promise<void>;
@@ -57,9 +58,10 @@ async function submit(request: Request, store: SubmissionStore) {
   const report = { location: readText(form, 'location'), description: readText(form, 'description') };
   const [problem] = Object.values(validateReport(report));
   if (problem) throw new RequestError(400, problem);
+  const pin = readPin(form);
   const photo = await readPhoto(form);
 
-  const saved = await store.save(senderOf(request), report, photo !== null);
+  const saved = await store.save(senderOf(request), report, photo !== null, pin);
   if (!saved)
     throw new RequestError(429, 'Too many reports have been sent recently. Try again in an hour.');
 
@@ -110,6 +112,19 @@ function readText(form: FormData, name: string): string {
   const value = form.get(name);
   // Postgres cannot store null characters.
   return typeof value === 'string' ? value.replaceAll('\0', '').trim() : '';
+}
+
+function readPin(form: FormData): Pin | null {
+  if (!form.has('latitude') && !form.has('longitude')) return null;
+  const read = (name: string, limit: number) => {
+    const text = readText(form, name);
+    const degrees = Number(text);
+    // Written this way round so that NaN is refused too.
+    if (text === '' || !(Math.abs(degrees) <= limit))
+      throw new RequestError(400, 'That map pin could not be read.');
+    return degrees;
+  };
+  return roundPin({ latitude: read('latitude', 90), longitude: read('longitude', 180) });
 }
 
 async function readPhoto(form: FormData): Promise<Uint8Array<ArrayBuffer> | null> {

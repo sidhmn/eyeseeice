@@ -40,6 +40,7 @@ describe('handleSubmission', () => {
       '192.0.2.1',
       { location: 'Example Plaza', description: 'Two vans' },
       false,
+      null,
     );
     expect(store.uploadPhoto).not.toHaveBeenCalled();
   });
@@ -55,6 +56,24 @@ describe('handleSubmission', () => {
     const [path, photo] = store.uploadPhoto.mock.calls[0]!;
     expect(path).toBe('id-1.jpg');
     expect(Buffer.from(photo).includes('Exif')).toBe(false);
+  });
+
+  it('rounds the map pin', async () => {
+    await send({ ...valid, latitude: '42.35549', longitude: '-71.06051' });
+    expect(store.save.mock.calls[0]?.[3]).toEqual({ latitude: 42.355, longitude: -71.061 });
+  });
+
+  it.each([
+    [{ latitude: '42' }],
+    [{ longitude: '42' }],
+    [{ latitude: '', longitude: '' }],
+    [{ latitude: 'x', longitude: '1' }],
+    [{ latitude: '90.1', longitude: '1' }],
+    [{ latitude: '1', longitude: 'Infinity' }],
+  ])('rejects the bad pin %j', async (pin) => {
+    const result = await send({ ...valid, ...(pin as Record<string, string>) });
+    expect(result).toMatchObject({ status: 400, body: { error: 'That map pin could not be read.' } });
+    expect(store.save).not.toHaveBeenCalled();
   });
 
   it.each([

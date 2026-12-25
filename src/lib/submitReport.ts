@@ -13,6 +13,11 @@ export async function sendReport(report: NewReport): Promise<void> {
   body.set('description', report.description);
   if (report.photo) body.set('photo', report.photo.blob, 'photo.jpg');
 
+  if (report.pin) {
+    body.set('latitude', String(report.pin.latitude));
+    body.set('longitude', String(report.pin.longitude));
+  }
+
   let response: Response;
   try {
     response = await fetch(`${server.url}/functions/v1/submit-report`, {

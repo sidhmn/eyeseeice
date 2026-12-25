@@ -1,7 +1,7 @@
 // Everything the moderator page asks of the server. The database enforces who may do what;
 // checks here only decide what to show.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { ReportStatus } from './reports';
+import type { Pin, ReportStatus } from './reports';
 import { server } from './server';
 
 const PHOTO_BUCKET = 'report-photos';
@@ -17,6 +17,7 @@ export interface ReviewReport {
   status: ReportStatus;
   createdAt: number;
   expiresAt: number;
+  pin: Pin | null;
   hasPhoto: boolean;
   /** Null when there is no photo or its link could not be created. */
   photoUrl: string | null;
@@ -73,7 +74,7 @@ export async function signOut(): Promise<void> {
 export async function listReports(status: ReportStatus): Promise<ReviewReport[]> {
   const { data, error } = await supabase()
     .from('reports')
-    .select('id, location, description, status, created_at, expires_at, photo_path')
+    .select('id, location, description, status, created_at, expires_at, photo_path, latitude, longitude')
     .eq('status', status)
     .gt('expires_at', new Date().toISOString())
     .order('created_at', { ascending: status === 'pending' })
@@ -88,6 +89,8 @@ export async function listReports(status: ReportStatus): Promise<ReviewReport[]>
     status: row.status,
     createdAt: Date.parse(row.created_at),
     expiresAt: Date.parse(row.expires_at),
+    pin:
+      row.latitude === null ? null : { latitude: row.latitude, longitude: row.longitude },
     hasPhoto: row.photo_path !== null,
     photoUrl: links.get(row.photo_path) ?? null,
   }));

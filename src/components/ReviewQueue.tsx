@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { listReports, reviewReport, type ReviewReport } from '../lib/moderation';
 import { type ReportStatus, timeAgo, timeLeft } from '../lib/reports';
+import { useLoad } from '../lib/useLoad';
+import { MapPanel } from './MapPanel';
 
 const TABS: { status: ReportStatus; label: string; empty: string }[] = [
   { status: 'pending', label: 'Pending', empty: 'Nothing to review.' },
@@ -33,39 +35,15 @@ export function ReviewQueue() {
 }
 
 function ReportList({ status, label, empty }: (typeof TABS)[number]) {
-  const [reports, setReports] = useState<ReviewReport[]>();
-  const [loadedAt, setLoadedAt] = useState(0);
-  const [loads, setLoads] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const load = useCallback(() => listReports(status), [status]);
+  const { loaded, failed, loading, refresh, update } = useLoad(load);
+  const reports = loaded?.data;
+  const loadedAt = loaded?.at ?? 0;
   const [busyId, setBusyId] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
   const headingRef = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    let current = true;
-    listReports(status)
-      .then(
-        (found) => {
-          if (!current) return;
-          setReports(found);
-          setLoadedAt(Date.now());
-          setError('');
-        },
-        () => current && setError('We couldn’t load the reports. Try refreshing.'),
-      )
-      .finally(() => current && setLoading(false));
-    return () => {
-      current = false;
-    };
-  }, [status, loads]);
-
-  function refresh() {
-    setMessage('');
-    setLoading(true);
-    setLoads((count) => count + 1);
-  }
 
   async function review(report: ReviewReport, decision: 'approved' | 'rejected') {
     setBusyId(report.id);
@@ -73,7 +51,7 @@ function ReportList({ status, label, empty }: (typeof TABS)[number]) {
     setError('');
     try {
       const saved = await reviewReport(report, decision);
-      setReports((current) => current?.filter(({ id }) => id !== report.id));
+      update((current) => current.filter(({ id }) => id !== report.id));
       setMessage(
         saved
           ? `${decision === 'approved' ? 'Published' : 'Rejected'}: ${report.location}`
@@ -93,16 +71,22 @@ function ReportList({ status, label, empty }: (typeof TABS)[number]) {
 
   return (
     <section aria-labelledby="queue-heading">
-      <div className="queue-header">
+      <div className="section-header">
         <h2 id="queue-heading" ref={headingRef} tabIndex={-1}>
           {label}
         </h2>
-        <button type="button" className="button secondary" onClick={refresh} disabled={loading}>
+        <button type="button" className="button secondary" onClick={() => {
+            setMessage('');
+            refresh();
+          }} disabled={loading}>
           {loading ? 'Loading…' : 'Refresh'}
         </button>
       </div>
       <p role="status">{message}</p>
-      <div role="alert">{error && <p className="error">{error}</p>}</div>
+      <div role="alert">
+        {failed && <p className="error">We couldn’t load the reports. Try refreshing.</p>}
+        {error && <p className="error">{error}</p>}
+      </div>
       {reports?.length === 0 && <p>{empty}</p>}
       <ul className="reports">
         {reports?.map((report) => (
@@ -125,6 +109,7 @@ function ReportList({ status, label, empty }: (typeof TABS)[number]) {
               <p className="meta">
                 {timeAgo(report.createdAt, loadedAt)}, {timeLeft(report.expiresAt, loadedAt)}
               </p>
+              {report.pin && <ReviewMap report={report} />}
               <div className="actions">
                 {status !== 'approved' && (
                   <button
@@ -155,4 +140,12 @@ function ReportList({ status, label, empty }: (typeof TABS)[number]) {
       </ul>
     </section>
   );
+}
+
+function ReviewMap({ report }: { report: ReviewReport }) {
+  const pins = useMemo(
+    () => (report.pin ? [{ ...report.pin, id: report.id, label: report.location }] : []),
+    [report],
+  );
+  return <MapPanel openLabel="Check the map pin" pins={pins} />;
 }

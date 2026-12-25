@@ -18,13 +18,15 @@ async function hashSender(sender: string): Promise<string> {
 }
 
 const store: SubmissionStore = {
-  async save(sender, report, hasPhoto) {
+  async save(sender, report, hasPhoto, pin) {
     const { data, error } = await admin
       .rpc('submit_report', {
         sender_hash: await hashSender(sender),
         report_location: report.location,
         report_description: report.description,
         has_photo: hasPhoto,
+        pin_latitude: pin?.latitude,
+        pin_longitude: pin?.longitude,
       })
       .maybeSingle<{ id: string; photo_path: string | null }>();
     if (error) throw error;

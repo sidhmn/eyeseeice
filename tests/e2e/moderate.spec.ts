@@ -11,6 +11,8 @@ interface Row {
   created_at: string;
   expires_at: string;
   photo_path: string | null;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 const minutes = (count: number) => new Date(Date.now() + count * 60_000).toISOString();
@@ -22,6 +24,8 @@ const row = (id: string, status: string, photo = false): Row => ({
   created_at: minutes(-10),
   expires_at: minutes(350),
   photo_path: photo ? `${id}.jpg` : null,
+  latitude: photo ? 42.36 : null,
+  longitude: photo ? -71.05 : null,
 });
 
 const pixel = Buffer.from(
@@ -152,6 +156,16 @@ test('a decision that fails to save stays in the list', async ({ page }) => {
   await page.getByRole('button', { name: 'Approve Place two' }).click();
   await expect(page.getByText('That decision wasn’t saved')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Approve Place two' })).toBeEnabled();
+});
+
+test('a moderator can check where the pin is', async ({ page }) => {
+  await page.route('https://tile.openstreetmap.org/**', (route) =>
+    route.fulfill({ contentType: 'image/png', body: pixel }),
+  );
+  await fakeServer(page);
+  await signIn(page);
+  await page.getByRole('button', { name: 'Check the map pin' }).click();
+  await expect(page.getByRole('region', { name: 'Map' }).getByTitle('Place one')).toBeVisible();
 });
 
 test('a report cannot be approved until its photo loads', async ({ page }) => {

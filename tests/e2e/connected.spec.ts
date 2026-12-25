@@ -30,7 +30,7 @@ test('sends the report with its cleaned photo, then shows it as pending', async 
   await expect(page.getByRole('button', { name: 'Sending…' })).toBeDisabled();
   release();
 
-  await expect(page.getByRole('region', { name: 'Your reports' })).toContainText('Pending review');
+  await expect(page.getByRole('region', { name: 'Your reports' })).toContainText('Sent for review');
   expect(body).toContain('Test Square');
   expect(body).toContain('photo.jpg');
   expect(body).not.toContain('Exif');

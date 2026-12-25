@@ -54,6 +54,7 @@ hours after submission, and a scheduled job then deletes them with their photos.
 `supabase/functions/submit-report` receives reports from the website. It:
 
 - checks the text against the same limits as the form
+- rounds the map pin, if there is one, to about 100 meters
 - rebuilds the photo from only its image data, which drops GPS and other metadata
 - allows 5 reports an hour per sender and 100 an hour in total
 - saves the report as pending
@@ -69,7 +70,15 @@ Moderators sign in at `/moderate` to approve, reject or take down reports. The p
 the site, but hiding it is not what protects it: the database rules above are. Closing the tab signs
 the moderator out.
 
-Approved reports are not shown on the Activity page yet.
+Approved reports appear on the Activity page until they expire or are taken down. A visitor who
+already has a photo's link can open it for up to ten more minutes.
+
+## Map
+
+The map uses Leaflet with images from OpenStreetMap, which sees the IP address of anyone who opens
+it. It therefore loads only when someone chooses to open it. Pins are optional and rounded to about
+100 meters before they leave the browser. OpenStreetMap's free image server is meant for light use,
+so a busy site needs a paid provider.
 
 ## Set up Supabase
 

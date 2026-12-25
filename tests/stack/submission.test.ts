@@ -33,6 +33,8 @@ function submit(location: string, { photo = false, sender = newSender() } = {}) 
   const body = new FormData();
   body.set('location', location);
   body.set('description', 'From the stack test');
+  body.set('latitude', '42.35549');
+  body.set('longitude', '-71.06051');
   if (photo) body.set('photo', gpsPhoto, 'photo.jpg');
   return api('/functions/v1/submit-report', {
     method: 'POST',
@@ -78,14 +80,19 @@ it('takes a report from submission to publication to deletion', async () => {
   const location = `Test ${randomUUID()}`;
   const filter = `location=eq.${encodeURIComponent(location)}`;
   const list = async (token?: string) =>
-    (await api(`/rest/v1/reports?select=id,status,photo_path&${filter}`, {}, token)).json();
+    (await api(`/rest/v1/reports?select=id,status,photo_path,latitude,longitude&${filter}`, {}, token)).json();
 
   expect((await submit(location, { photo: true })).status).toBe(201);
   expect(await list()).toEqual([]);
 
   const moderator = await signInModerator();
   const [report] = await list(moderator);
-  expect(report).toMatchObject({ status: 'pending', photo_path: `${report.id}.jpg` });
+  expect(report).toMatchObject({
+    status: 'pending',
+    photo_path: `${report.id}.jpg`,
+    latitude: 42.355,
+    longitude: -71.061,
+  });
 
   const photoPath = `/storage/v1/object/authenticated/report-photos/${report.photo_path}`;
   expect((await api(photoPath)).ok).toBe(false);

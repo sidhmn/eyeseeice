@@ -1,14 +1,17 @@
-import { type ChangeEvent, type SubmitEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type SubmitEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { MapPanel } from '../components/MapPanel';
 import { PageTitle } from '../components/PageTitle';
 import { ACCEPTED_TYPES, cleanPhoto, type CleanPhoto, PhotoError } from '../lib/photo';
-import { type FieldErrors, LIMITS, type NewReport, validateReport } from '../lib/reports';
+import { type FieldErrors, LIMITS, type NewReport, type Pin, validateReport } from '../lib/reports';
 import { SubmitError } from '../lib/submitReport';
 
 export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => Promise<void> }) {
   const navigate = useNavigate();
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
+  const [pin, setPin] = useState<Pin>();
+  const pins = useMemo(() => (pin ? [{ ...pin, id: 'pin', label: 'Your pin' }] : []), [pin]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [photo, setPhoto] = useState<CleanPhoto>();
   const [photoError, setPhotoError] = useState('');
@@ -68,7 +71,7 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => Prom
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (processing || sending) return;
-    const report = { location: location.trim(), description: description.trim(), photo };
+    const report = { location: location.trim(), description: description.trim(), photo, pin };
     const found = validateReport(report);
     setErrors(found);
     if (found.location) locationRef.current?.focus();
@@ -111,6 +114,21 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => Prom
             <p className="error" id="location-error">
               {errors.location}
             </p>
+          )}
+        </div>
+
+        <div className="field" role="group" aria-labelledby="pin-label">
+          <p className="label" id="pin-label">
+            Map pin (optional)
+          </p>
+          <MapPanel openLabel="Choose on map" pins={pins} onPick={setPin} />
+          <p role="status">
+            {pin && `Pin set at ${pin.latitude}, ${pin.longitude}, rounded to about 100 meters.`}
+          </p>
+          {pin && (
+            <button type="button" className="button secondary" onClick={() => setPin(undefined)}>
+              Remove pin
+            </button>
           )}
         </div>
 

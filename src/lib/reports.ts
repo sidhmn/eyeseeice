@@ -1,9 +1,10 @@
-import type { ReportText } from '../../supabase/functions/_shared/reportRules.ts';
+import type { Pin, ReportText } from '../../supabase/functions/_shared/reportRules.ts';
 import type { CleanPhoto } from './photo';
 
 export {
   type FieldErrors,
   LIMITS,
+  type Pin,
   validateReport,
 } from '../../supabase/functions/_shared/reportRules.ts';
 
@@ -11,10 +12,13 @@ export type ReportStatus = 'pending' | 'approved' | 'rejected';
 
 export interface NewReport extends ReportText {
   photo?: CleanPhoto;
+  pin?: Pin;
 }
 
-export interface Report extends NewReport {
+export interface Report extends ReportText {
   id: string;
+  photo?: { url: string };
+  pin?: Pin;
   /** Milliseconds since the epoch. */
   createdAt: number;
   status: ReportStatus;
