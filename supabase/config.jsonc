@@ -1,0 +1,17 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "eyeseeice",
+  "api": {
+    // Tables stay private until a migration grants access to them.
+    "auto_expose_new_tables": false
+  },
+  "db": {
+    "major_version": 17
+  },
+  "auth": {
+    // Only moderators have accounts, and the project owner creates them.
+    "enable_signup": false,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 12
+  }
+}
