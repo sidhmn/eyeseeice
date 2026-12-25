@@ -1,0 +1,160 @@
+import { type ChangeEvent, type SubmitEvent, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { PageTitle } from '../components/PageTitle';
+import { ACCEPTED_TYPES, cleanPhoto, type CleanPhoto, PhotoError } from '../lib/photo';
+import { type FieldErrors, LIMITS, type NewReport, validateReport } from '../lib/reports';
+
+export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void }) {
+  const navigate = useNavigate();
+  const [location, setLocation] = useState('');
+  const [description, setDescription] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [photo, setPhoto] = useState<CleanPhoto>();
+  const [photoError, setPhotoError] = useState('');
+  const [processing, setProcessing] = useState(false);
+
+  const locationRef = useRef<HTMLInputElement>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  // Identifies the newest file choice, so a slower earlier one can't replace it.
+  const latestChoice = useRef(0);
+
+  useEffect(
+    () => () => {
+      latestChoice.current += 1;
+    },
+    [],
+  );
+
+  function removePhoto() {
+    latestChoice.current += 1;
+    if (photo) URL.revokeObjectURL(photo.url);
+    setPhoto(undefined);
+    setPhotoError('');
+    setProcessing(false);
+  }
+
+  async function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    removePhoto();
+    const choice = latestChoice.current;
+    setProcessing(true);
+    try {
+      const cleaned = await cleanPhoto(file);
+      if (choice === latestChoice.current) setPhoto(cleaned);
+      else URL.revokeObjectURL(cleaned.url);
+    } catch (error) {
+      if (choice !== latestChoice.current) return;
+      setPhotoError(
+        error instanceof PhotoError ? error.message : 'Something went wrong with that photo.',
+      );
+    } finally {
+      if (choice === latestChoice.current) {
+        setProcessing(false);
+        // Lets the user pick the same file again after an error or removal.
+        input.value = '';
+      }
+    }
+  }
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (processing) return;
+    const report = { location: location.trim(), description: description.trim(), photo };
+    const found = validateReport(report);
+    setErrors(found);
+    if (found.location) locationRef.current?.focus();
+    else if (found.description) descriptionRef.current?.focus();
+    else {
+      onSubmit(report);
+      navigate('/activity');
+    }
+  }
+
+  return (
+    <>
+      <PageTitle title="Report a sighting" />
+      <form onSubmit={submit} noValidate>
+        <div className="field">
+          <label htmlFor="location">Location</label>
+          <input
+            id="location"
+            ref={locationRef}
+            value={location}
+            maxLength={LIMITS.location}
+            autoComplete="off"
+            required
+            aria-invalid={Boolean(errors.location)}
+            aria-describedby={errors.location && 'location-error'}
+            onChange={(event) => setLocation(event.target.value)}
+          />
+          {errors.location && (
+            <p className="error" id="location-error">
+              {errors.location}
+            </p>
+          )}
+        </div>
+
+        <div className="field">
+          <label htmlFor="description">What did you see?</label>
+          <textarea
+            id="description"
+            ref={descriptionRef}
+            rows={4}
+            value={description}
+            maxLength={LIMITS.description}
+            required
+            aria-invalid={Boolean(errors.description)}
+            aria-describedby={errors.description && 'description-error'}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+          {errors.description && (
+            <p className="error" id="description-error">
+              {errors.description}
+            </p>
+          )}
+        </div>
+
+        <div className="field">
+          <label htmlFor="photo">Photo (optional)</label>
+          <input
+            id="photo"
+            ref={fileRef}
+            type="file"
+            accept={ACCEPTED_TYPES.join(',')}
+            aria-describedby="photo-hint photo-status"
+            onChange={choosePhoto}
+          />
+          <p className="hint" id="photo-hint">
+            JPG, PNG or WebP, up to 10 MB. Location data is removed from the photo.
+          </p>
+          <div id="photo-status" role="status">
+            {processing && <p className="hint">Preparing photo…</p>}
+            {photoError && <p className="error">{photoError}</p>}
+          </div>
+          {photo && (
+            <div className="preview">
+              <img src={photo.url} alt="Your selected photo" />
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => {
+                  removePhoto();
+                  fileRef.current?.focus();
+                }}
+              >
+                Remove photo
+              </button>
+            </div>
+          )}
+        </div>
+
+        <button className="button" type="submit" disabled={processing}>
+          Submit report
+        </button>
+      </form>
+    </>
+  );
+}
