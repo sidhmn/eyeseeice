@@ -1,8 +1,8 @@
 # EyeSeeICE
 
 A portfolio demo of a community sighting tool where every report is reviewed before it goes public.
-**All sightings are fictional.** The database is defined but not connected yet: reports
-stay in the browser's memory and disappear on refresh.
+**All sightings are fictional.** Without a server configured,
+reports stay in the browser's memory and disappear on refresh.
 
 Built with React, TypeScript and Vite. Started as a hackathon project in February 2025.
 
@@ -25,6 +25,16 @@ npm test
 `npm test` runs linting, unit tests, database tests and browser tests against the production build.
 The database tests run the real migrations in an in-process Postgres, so they need no account or Docker.
 
+To test the functions against a real local Supabase (needs Docker):
+
+```bash
+npx supabase@3 start
+```
+
+```bash
+npm run test:stack
+```
+
 ## Database
 
 The schema and access rules are in `supabase/migrations`.
@@ -34,11 +44,28 @@ The schema and access rules are in `supabase/migrations`.
 | Visitors | Read | No | No | No |
 | Signed-in non-moderators | Read | No | No | No |
 | Moderators | Read | Read | Yes | No |
-| Server | Read | Read | Yes | Yes |
+| Server | Read | Read | No | Yes |
 
-Reports stop being public six hours after submission. Expired rows are hidden but not deleted yet.
+Photos are visible to exactly the people who can see their report. Reports stop being public six
+hours after submission, and a scheduled job then deletes them with their photos.
 
-To set up a [Supabase](https://supabase.com) project:
+## Submitting a report
+
+`supabase/functions/submit-report` receives reports from the website. It:
+
+- checks the text against the same limits as the form
+- rebuilds the photo from only its image data, which drops GPS and other metadata
+- allows 5 reports an hour per sender and 100 an hour in total
+- saves the report as pending
+
+Senders are counted with a keyed hash of their IP address. It is kept separately from the report and
+deleted after about an hour. The hosting provider may keep its own logs of addresses.
+
+These limits slow down casual spam, not a determined attacker. Add a CAPTCHA before a real launch.
+
+## Set up Supabase
+
+Create a [Supabase](https://supabase.com) project, then run:
 
 ```bash
 npx supabase@3 login
@@ -51,6 +78,23 @@ npx supabase@3 link
 ```bash
 npx supabase@3 db push
 ```
+
+```bash
+npx supabase@3 functions deploy
+```
+
+Schedule the cleanup in the SQL editor, using your own project's address:
+
+```sql
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select cron.schedule('purge-reports', '*/15 * * * *', $$
+  select net.http_post('https://YOUR-PROJECT.supabase.co/functions/v1/purge-reports');
+$$);
+```
+
+To connect the website, copy `.env.example` to `.env.local` and fill in the project URL and
+publishable key. Both are public. The secret key never belongs in this repository.
 
 `supabase/config.jsonc` does not change a hosted project on its own, so also turn off new sign-ups in
 the project's authentication settings. To add a moderator, create their user in the dashboard, then

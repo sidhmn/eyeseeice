@@ -1,6 +1,7 @@
+import { MAX_PHOTO_EDGE } from '../../supabase/functions/_shared/jpeg.ts';
+
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_BYTES = 10 * 1024 * 1024;
-const MAX_EDGE = 1600;
 
 export interface CleanPhoto {
   blob: Blob;
@@ -25,7 +26,7 @@ export async function cleanPhoto(file: File): Promise<CleanPhoto> {
     throw new PhotoError('That photo could not be read. Try another one.');
   }
 
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));

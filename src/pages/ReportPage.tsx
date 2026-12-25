@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router';
 import { PageTitle } from '../components/PageTitle';
 import { ACCEPTED_TYPES, cleanPhoto, type CleanPhoto, PhotoError } from '../lib/photo';
 import { type FieldErrors, LIMITS, type NewReport, validateReport } from '../lib/reports';
+import { SubmitError } from '../lib/submitReport';
 
-export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void }) {
+export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => Promise<void> }) {
   const navigate = useNavigate();
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
@@ -12,6 +13,8 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void
   const [photo, setPhoto] = useState<CleanPhoto>();
   const [photoError, setPhotoError] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
 
   const locationRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -19,12 +22,15 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void
   // Identifies the newest file choice, so a slower earlier one can't replace it.
   const latestChoice = useRef(0);
 
-  useEffect(
-    () => () => {
+  const onPage = useRef(true);
+
+  useEffect(() => {
+    onPage.current = true;
+    return () => {
+      onPage.current = false;
       latestChoice.current += 1;
-    },
-    [],
-  );
+    };
+  }, []);
 
   function removePhoto() {
     latestChoice.current += 1;
@@ -59,17 +65,28 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void
     }
   }
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (processing) return;
+    if (processing || sending) return;
     const report = { location: location.trim(), description: description.trim(), photo };
     const found = validateReport(report);
     setErrors(found);
     if (found.location) locationRef.current?.focus();
     else if (found.description) descriptionRef.current?.focus();
-    else {
-      onSubmit(report);
-      navigate('/activity');
+    if (Object.keys(found).length > 0) return;
+
+    setSendError('');
+    setSending(true);
+    try {
+      await onSubmit(report);
+      // Don't pull people back if they moved to another page while it was sending.
+      if (onPage.current) navigate('/activity');
+    } catch (error) {
+      setSendError(
+        error instanceof SubmitError ? error.message : 'Something went wrong. Try again.',
+      );
+    } finally {
+      setSending(false);
     }
   }
 
@@ -151,9 +168,10 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void
           )}
         </div>
 
-        <button className="button" type="submit" disabled={processing}>
-          Submit report
+        <button className="button" type="submit" disabled={processing || sending}>
+          {sending ? 'Sending…' : 'Submit report'}
         </button>
+        <div role="alert">{sendError && <p className="error">{sendError}</p>}</div>
       </form>
     </>
   );

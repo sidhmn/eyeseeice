@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Route, Routes } from 'react-router';
 import { Layout } from './components/Layout';
 import type { NewReport, Report } from './lib/reports';
+import { isConnected, sendReport } from './lib/submitReport';
 import { ActivityPage } from './pages/ActivityPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RedCardsPage } from './pages/RedCardsPage';
@@ -9,10 +10,11 @@ import { ReportPage } from './pages/ReportPage';
 import { WelcomePage } from './pages/WelcomePage';
 
 export function App() {
-  // Reports live in memory only, so refreshing the page clears them.
+  // This visitor's own reports. Kept in memory only, so refreshing the page clears the list.
   const [ownReports, setOwnReports] = useState<Report[]>([]);
 
-  function addReport(report: NewReport) {
+  async function addReport(report: NewReport) {
+    if (isConnected) await sendReport(report);
     setOwnReports((current) => [
       { ...report, id: crypto.randomUUID(), createdAt: Date.now(), status: 'pending' },
       ...current,

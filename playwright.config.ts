@@ -10,10 +10,22 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'phone', use: { ...devices['Pixel 7'] } },
   ],
-  // Test the production build, not the dev server.
-  webServer: {
-    command: 'npm run build && npm run preview -- --strictPort',
-    url,
-    reuseExistingServer: false,
-  },
+  // Test production builds: one without a server configured, and one with.
+  // --bypass-lock lets the two servers run side by side.
+  webServer: [
+    {
+      command: 'npm run build && npm run preview -- --strictPort --bypass-lock',
+      url,
+      env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '' },
+    },
+    {
+      command:
+        'npx vite build --outDir dist-connected && npx vite preview --outDir dist-connected --port 4174 --strictPort --bypass-lock',
+      url: 'http://localhost:4174',
+      env: {
+        VITE_SUPABASE_URL: 'http://supabase.test',
+        VITE_SUPABASE_PUBLISHABLE_KEY: 'test-key',
+      },
+    },
+  ],
 });

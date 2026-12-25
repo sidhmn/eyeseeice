@@ -14,3 +14,16 @@ grant execute on function auth.uid() to anon, authenticated, service_role;
 -- The most permissive Supabase default. The migrations must be safe even with this on.
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+
+create schema storage;
+create table storage.buckets (
+  id text primary key,
+  name text not null,
+  public boolean,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);
+create table storage.objects (bucket_id text references storage.buckets (id), name text);
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon, authenticated, service_role;
+grant all on storage.objects to anon, authenticated, service_role;

@@ -76,6 +76,11 @@ describe.each([
     await expect(run('truncate public.reports')).rejects.toThrow(DENIED);
   });
 
+  it('cannot call the server-only functions', async () => {
+    await expect(run("select public.submit_report('a', 'b', 'c', false)")).rejects.toThrow(DENIED);
+    await expect(run('select public.clear_old_submissions()')).rejects.toThrow(DENIED);
+  });
+
   it('cannot make themselves a moderator', async () => {
     await expect(
       run(`insert into public.moderators values ('${OUTSIDER}')`),
@@ -145,24 +150,73 @@ describe('a moderator', () => {
 });
 
 describe('the server', () => {
-  const insert = (location: string, description: string) =>
-    server(`insert into public.reports (location, description)
-      values ('${location}', '${description}')
-      returning status, extract(epoch from expires_at - created_at)::int as lifetime`);
+  const submit = (location: string, description = 'x', { sender = 'a', photo = false } = {}) =>
+    server(`select * from public.submit_report('${sender}', '${location}', '${description}', ${photo})`);
+
+  beforeEach(() => db.exec('delete from private.submissions'));
 
   it('adds reports as pending with a six-hour lifetime', async () => {
-    expect((await insert('Example Plaza', 'Two vans')).rows).toEqual([
-      { status: 'pending', lifetime: 6 * 60 * 60 },
+    expect((await submit('Example Plaza', 'Two vans')).rows).toEqual([
+      { id: expect.any(String), photo_path: null },
     ]);
+    const { rows } = await server(
+      `select status, extract(epoch from expires_at - created_at)::int as lifetime
+       from public.reports where location = 'Example Plaza'`,
+    );
+    expect(rows).toEqual([{ status: 'pending', lifetime: 6 * 60 * 60 }]);
+  });
+
+  it('cannot skip the limits by adding a report directly', async () => {
+    await expect(
+      server("insert into public.reports (location, description) values ('a', 'b')"),
+    ).rejects.toThrow(DENIED);
+  });
+
+  it('allows five reports an hour from each sender', async () => {
+    for (let count = 0; count < 5; count += 1) expect((await submit('x')).rows).toHaveLength(1);
+    expect((await submit('x')).rows).toEqual([]);
+    expect((await submit('x', 'x', { sender: 'b' })).rows).toHaveLength(1);
+
+    await db.exec("update private.submissions set created_at = now() - interval '1 hour'");
+    expect((await submit('x')).rows).toHaveLength(1);
+    // Old senders are forgotten, not just ignored.
+    const { rows } = await db.query('select count(*)::int as count from private.submissions');
+    expect(rows).toEqual([{ count: 1 }]);
+  });
+
+  it('allows one hundred reports an hour in total', async () => {
+    await db.exec(`insert into private.submissions (sender_hash)
+      select 'sender-' || n from generate_series(1, 99) n`);
+    expect((await submit('x', 'x', { sender: 'last' })).rows).toHaveLength(1);
+    expect((await submit('x', 'x', { sender: 'over' })).rows).toEqual([]);
+  });
+
+  it('shows a photo to exactly the people who can see its report', async () => {
+    const { rows } = await submit('with photo', 'x', { photo: true });
+    const { id, photo_path: path } = rows[0]!;
+    expect(path).toBe(`${id}.jpg`);
+    await db.exec(`insert into storage.objects values ('report-photos', '${path}')`);
+    const photos = 'select name from storage.objects';
+
+    for (const run of [visitor, outsider]) expect((await run(photos)).rows).toEqual([]);
+    expect((await moderator(photos)).rows).toEqual([{ name: path }]);
+
+    await moderator(`update public.reports set status = 'approved' where id = '${id}'`);
+    for (const run of [visitor, outsider])
+      expect((await run(photos)).rows).toEqual([{ name: path }]);
+
+    await db.exec(`update public.reports set created_at = now() - interval '7 hours',
+      expires_at = now() - interval '1 hour' where id = '${id}'`);
+    for (const run of [visitor, outsider]) expect((await run(photos)).rows).toEqual([]);
   });
 
   it('is held to the same limits as the form', async () => {
     const location = 'a'.repeat(LIMITS.location);
     const description = 'b'.repeat(LIMITS.description);
-    await expect(insert(location, description)).resolves.toBeDefined();
-    await expect(insert(`${location}a`, description)).rejects.toThrow(/check constraint/);
-    await expect(insert(location, `${description}b`)).rejects.toThrow(/check constraint/);
-    await expect(insert(' \n ', description)).rejects.toThrow(/check constraint/);
-    await expect(insert(location, '')).rejects.toThrow(/check constraint/);
+    await expect(submit(location, description)).resolves.toBeDefined();
+    await expect(submit(`${location}a`, description)).rejects.toThrow(/check constraint/);
+    await expect(submit(location, `${description}b`)).rejects.toThrow(/check constraint/);
+    await expect(submit(' \n ', description)).rejects.toThrow(/check constraint/);
+    await expect(submit(location, '')).rejects.toThrow(/check constraint/);
   });
 });
