@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-connected/
 test-results/
 playwright-report/
 .env
@@ -7,3 +8,7 @@ playwright-report/
 !.env.example
 *.tsbuildinfo
 .DS_Store
+
+# Supabase CLI state
+supabase/.temp/
+supabase/.branches/

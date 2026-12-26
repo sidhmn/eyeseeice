@@ -1,49 +1,75 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
+import { MapPanel } from '../components/MapPanel';
 import { PageTitle } from '../components/PageTitle';
-import { type Report, timeAgo } from '../lib/reports';
-import { sampleReports } from '../lib/sampleReports';
+import { ReportList } from '../components/ReportList';
+import { useText } from '../i18n/language';
+import { listPublished } from '../lib/feed';
+import type { Report } from '../lib/reports';
+import { getSampleReports } from '../lib/sampleReports';
+import { server } from '../lib/server';
+import { useLoad } from '../lib/useLoad';
 
-function ReportList({ reports, now }: { reports: Report[]; now: number }) {
-  return (
-    <ul className="reports">
-      {reports.map((report) => (
-        <li key={report.id}>
-          {report.photo && <img src={report.photo.url} alt={`Submitted for ${report.location}`} />}
-          <div>
-            <h3>{report.location}</h3>
-            <p>{report.description}</p>
-            <p className="meta">
-              {timeAgo(report.createdAt, now)}
-              {report.status === 'pending' && <span className="pending">Pending review</span>}
-            </p>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
+const NO_REPORTS: Report[] = [];
+const loadPublished = () => (server ? listPublished() : Promise.resolve(NO_REPORTS));
 
 export function ActivityPage({ ownReports }: { ownReports: Report[] }) {
-  const [now] = useState(() => Date.now());
+  const [openedAt] = useState(() => Date.now());
+  const { loaded, failed, loading, refresh } = useLoad(loadPublished);
+  const text = useText();
+  const samples = useMemo(() => getSampleReports(text), [text]);
+  const published = loaded?.data ?? NO_REPORTS;
+
+  const pins = useMemo(
+    () => [
+      ...toPins(published, (location) => location),
+      ...toPins(ownReports, text.activity.ownPin),
+      ...toPins(samples, text.activity.samplePin),
+    ],
+    [published, ownReports, samples, text],
+  );
 
   return (
     <>
-      <PageTitle title="Activity" />
+      <PageTitle title={text.activity.title} />
+      <MapPanel openLabel={text.map.open} pins={pins} />
+
+      {server && (
+        <section aria-labelledby="recent-heading">
+          <div className="section-header">
+            <h2 id="recent-heading">{text.activity.recent}</h2>
+            <button type="button" className="button secondary" onClick={refresh} disabled={loading}>
+              {loading ? text.loading : text.refresh}
+            </button>
+          </div>
+          <div role="alert">
+            {failed && <p className="error">{text.activity.recentFailed}</p>}
+          </div>
+          {loaded && published.length === 0 && <p>{text.activity.recentEmpty}</p>}
+          {loaded && <ReportList reports={published} now={loaded.at} />}
+        </section>
+      )}
+
       <section aria-labelledby="own-heading">
-        <h2 id="own-heading">Your reports</h2>
+        <h2 id="own-heading">{text.activity.own}</h2>
         {ownReports.length > 0 ? (
-          <ReportList reports={ownReports} now={now} />
+          <ReportList reports={ownReports} now={openedAt} />
         ) : (
           <p>
-            You haven’t sent a report yet. <Link to="/report">Report a sighting</Link>
+            {text.activity.ownEmpty} <Link to="/report">{text.activity.ownLink}</Link>
           </p>
         )}
       </section>
       <section aria-labelledby="sample-heading">
-        <h2 id="sample-heading">Sample sightings</h2>
-        <ReportList reports={sampleReports} now={now} />
+        <h2 id="sample-heading">{text.activity.samples}</h2>
+        <ReportList reports={samples} now={openedAt} />
       </section>
     </>
+  );
+}
+
+function toPins(reports: Report[], label: (location: string) => string) {
+  return reports.flatMap(({ id, location, pin }) =>
+    pin ? [{ ...pin, id, label: label(location) }] : [],
   );
 }

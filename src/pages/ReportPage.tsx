@@ -1,17 +1,28 @@
-import { type ChangeEvent, type SubmitEvent, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type SubmitEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { MapPanel } from '../components/MapPanel';
 import { PageTitle } from '../components/PageTitle';
-import { ACCEPTED_TYPES, cleanPhoto, type CleanPhoto, PhotoError } from '../lib/photo';
-import { type FieldErrors, LIMITS, type NewReport, validateReport } from '../lib/reports';
+import { useText } from '../i18n/language';
+import { ACCEPTED_TYPES, cleanPhoto, type CleanPhoto, PhotoError, type PhotoProblem } from '../lib/photo';
+import { type FieldErrors, LIMITS, type NewReport, type Pin, validateReport } from '../lib/reports';
+import { SubmitError, type SubmitProblem } from '../lib/submitReport';
 
-export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void }) {
+export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => Promise<void> }) {
   const navigate = useNavigate();
+  const { report: text, fieldErrors, photoErrors, submitErrors } = useText();
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
+  const [pin, setPin] = useState<Pin>();
+  const pins = useMemo(
+    () => (pin ? [{ ...pin, id: 'pin', label: text.pinLabel }] : []),
+    [pin, text],
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [photo, setPhoto] = useState<CleanPhoto>();
-  const [photoError, setPhotoError] = useState('');
+  const [photoError, setPhotoError] = useState<PhotoProblem>();
   const [processing, setProcessing] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<SubmitProblem>();
 
   const locationRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
@@ -19,18 +30,21 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void
   // Identifies the newest file choice, so a slower earlier one can't replace it.
   const latestChoice = useRef(0);
 
-  useEffect(
-    () => () => {
+  const onPage = useRef(true);
+
+  useEffect(() => {
+    onPage.current = true;
+    return () => {
+      onPage.current = false;
       latestChoice.current += 1;
-    },
-    [],
-  );
+    };
+  }, []);
 
   function removePhoto() {
     latestChoice.current += 1;
     if (photo) URL.revokeObjectURL(photo.url);
     setPhoto(undefined);
-    setPhotoError('');
+    setPhotoError(undefined);
     setProcessing(false);
   }
 
@@ -47,9 +61,7 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void
       else URL.revokeObjectURL(cleaned.url);
     } catch (error) {
       if (choice !== latestChoice.current) return;
-      setPhotoError(
-        error instanceof PhotoError ? error.message : 'Something went wrong with that photo.',
-      );
+      setPhotoError(error instanceof PhotoError ? error.problem : 'unreadable');
     } finally {
       if (choice === latestChoice.current) {
         setProcessing(false);
@@ -59,26 +71,35 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void
     }
   }
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (processing) return;
-    const report = { location: location.trim(), description: description.trim(), photo };
+    if (processing || sending) return;
+    const report = { location: location.trim(), description: description.trim(), photo, pin };
     const found = validateReport(report);
     setErrors(found);
     if (found.location) locationRef.current?.focus();
     else if (found.description) descriptionRef.current?.focus();
-    else {
-      onSubmit(report);
-      navigate('/activity');
+    if (Object.keys(found).length > 0) return;
+
+    setSendError(undefined);
+    setSending(true);
+    try {
+      await onSubmit(report);
+      // Don't pull people back if they moved to another page while it was sending.
+      if (onPage.current) navigate('/activity');
+    } catch (error) {
+      setSendError(error instanceof SubmitError ? error.problem : 'failed');
+    } finally {
+      setSending(false);
     }
   }
 
   return (
     <>
-      <PageTitle title="Report a sighting" />
+      <PageTitle title={text.title} />
       <form onSubmit={submit} noValidate>
         <div className="field">
-          <label htmlFor="location">Location</label>
+          <label htmlFor="location">{text.location}</label>
           <input
             id="location"
             ref={locationRef}
@@ -92,13 +113,26 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void
           />
           {errors.location && (
             <p className="error" id="location-error">
-              {errors.location}
+              {fieldErrors.location[errors.location]}
             </p>
           )}
         </div>
 
+        <div className="field" role="group" aria-labelledby="pin-label">
+          <p className="label" id="pin-label">
+            {text.pin}
+          </p>
+          <MapPanel openLabel={text.choosePin} pins={pins} onPick={setPin} />
+          <p role="status">{pin && text.pinSet(pin.latitude, pin.longitude)}</p>
+          {pin && (
+            <button type="button" className="button secondary" onClick={() => setPin(undefined)}>
+              {text.removePin}
+            </button>
+          )}
+        </div>
+
         <div className="field">
-          <label htmlFor="description">What did you see?</label>
+          <label htmlFor="description">{text.description}</label>
           <textarea
             id="description"
             ref={descriptionRef}
@@ -112,13 +146,13 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void
           />
           {errors.description && (
             <p className="error" id="description-error">
-              {errors.description}
+              {fieldErrors.description[errors.description]}
             </p>
           )}
         </div>
 
         <div className="field">
-          <label htmlFor="photo">Photo (optional)</label>
+          <label htmlFor="photo">{text.photo}</label>
           <input
             id="photo"
             ref={fileRef}
@@ -128,15 +162,15 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void
             onChange={choosePhoto}
           />
           <p className="hint" id="photo-hint">
-            JPG, PNG or WebP, up to 10 MB. Location data is removed from the photo.
+            {text.photoHint}
           </p>
           <div id="photo-status" role="status">
-            {processing && <p className="hint">Preparing photo…</p>}
-            {photoError && <p className="error">{photoError}</p>}
+            {processing && <p className="hint">{text.photoPreparing}</p>}
+            {photoError && <p className="error">{photoErrors[photoError]}</p>}
           </div>
           {photo && (
             <div className="preview">
-              <img src={photo.url} alt="Your selected photo" />
+              <img src={photo.url} alt={text.photoAlt} />
               <button
                 type="button"
                 className="button secondary"
@@ -145,15 +179,16 @@ export function ReportPage({ onSubmit }: { onSubmit: (report: NewReport) => void
                   fileRef.current?.focus();
                 }}
               >
-                Remove photo
+                {text.removePhoto}
               </button>
             </div>
           )}
         </div>
 
-        <button className="button" type="submit" disabled={processing}>
-          Submit report
+        <button className="button" type="submit" disabled={processing || sending}>
+          {sending ? text.sending : text.submit}
         </button>
+        <div role="alert">{sendError && <p className="error">{submitErrors[sendError]}</p>}</div>
       </form>
     </>
   );

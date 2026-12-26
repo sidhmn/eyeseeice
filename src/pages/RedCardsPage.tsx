@@ -1,25 +1,18 @@
 import { PageTitle } from '../components/PageTitle';
-
-const LANGUAGES = [
-  'Amharic', 'Arabic', 'Chinese', 'English', 'Farsi', 'French', 'Haitian Creole', 'Hmong',
-  'Khmer', 'Korean', 'Pashto', 'Portuguese', 'Punjabi', 'Russian', 'Spanish', 'Tagalog',
-  'Tigrinya', 'Ukrainian', 'Vietnamese',
-];
+import { useText } from '../i18n/language';
 
 export function RedCardsPage() {
+  const { redCards: text } = useText();
   return (
     <>
-      <PageTitle title="Red cards" />
-      <p>
-        The Immigrant Legal Resource Center’s red cards help people assert their rights and defend
-        themselves in many situations, such as when ICE agents go to a home.
-      </p>
+      <PageTitle title={text.title} />
+      <p>{text.intro}</p>
       <a className="button" href="https://www.ilrc.org/red-cards-tarjetas-rojas">
-        Get a card from ILRC
+        {text.link}
       </a>
-      <h2>Languages include</h2>
+      <h2>{text.listTitle}</h2>
       <ul className="languages">
-        {LANGUAGES.map((language) => (
+        {text.languages.map((language) => (
           <li key={language}>{language}</li>
         ))}
       </ul>

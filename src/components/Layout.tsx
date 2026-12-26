@@ -1,44 +1,57 @@
-import { useLayoutEffect } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { useLayoutEffect, useRef } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import eye from '../assets/eye-white.png';
 import activityIcon from '../assets/icon-activity.png';
 import redCardsIcon from '../assets/icon-red-cards.png';
+import { useText } from '../i18n/language';
 import { DemoNotice } from './DemoNotice';
+import { LanguageSelect } from './LanguageSelect';
 
 export function Layout() {
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  const text = useText();
+  const mainRef = useRef<HTMLElement>(null);
 
-  // Keep the braces: newer browsers return a promise from scrollTo, which React would reject.
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
-  }, [pathname]);
+    // After following a link, start keyboard and screen reader users at the new content.
+    // "POP" is a page load or the back button, where the browser places focus itself.
+    if (navigationType !== 'POP') mainRef.current?.focus({ preventScroll: true });
+  }, [pathname, navigationType]);
 
   return (
     <div className="shell">
-      <DemoNotice />
-      <header className="site-header">
-        <Link to="/" className="brand">
-          <img src={eye} alt="" width="637" height="392" />
-          EyeSeeICE
-        </Link>
+      <a className="skip-link" href="#main">
+        {text.skipToContent}
+      </a>
+      <header>
+        <DemoNotice />
+        <div className="site-header">
+          <Link to="/" className="brand">
+            <img src={eye} alt="" width="637" height="392" />
+            EyeSeeICE
+          </Link>
+          <LanguageSelect />
+        </div>
       </header>
-      <main>
+      <main id="main" ref={mainRef} tabIndex={-1}>
         <Outlet />
       </main>
-      <nav className="tab-bar" aria-label="Main">
+      <nav className="tab-bar" aria-label={text.nav.label}>
         <NavLink to="/red-cards">
           <img src={redCardsIcon} alt="" width="94" height="79" />
-          Red cards
+          {text.nav.redCards}
         </NavLink>
         <NavLink to="/report">
           <span className="plus" aria-hidden="true">
             +
           </span>
-          Report
+          {text.nav.report}
         </NavLink>
         <NavLink to="/activity">
           <img src={activityIcon} alt="" width="70" height="76" />
-          Activity
+          {text.nav.activity}
         </NavLink>
       </nav>
     </div>

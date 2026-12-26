@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LIMITS, timeAgo, validateReport } from './reports';
+import { en } from '../i18n/en';
+import { LIMITS, timeAgo, timeLeft, validateReport } from './reports';
 
 describe('validateReport', () => {
   it('accepts a complete report without a photo', () => {
@@ -30,6 +31,19 @@ describe('timeAgo', () => {
     [24 * 60 * minute, '1 day ago'],
     [48 * 60 * minute, '2 days ago'],
   ])('formats %i ms', (elapsed, expected) => {
-    expect(timeAgo(1_000, 1_000 + elapsed)).toBe(expected);
+    expect(timeAgo(1_000, 1_000 + elapsed, en.time)).toBe(expected);
+  });
+});
+
+describe('timeLeft', () => {
+  const minute = 60_000;
+  it.each([
+    [0, 'expired'],
+    [1, '1 min left'],
+    [59 * minute, '59 min left'],
+    [60 * minute, '1 hr left'],
+    [6 * 60 * minute, '6 hr left'],
+  ])('formats %i ms', (remaining, expected) => {
+    expect(timeLeft(1_000 + remaining, 1_000, en.time)).toBe(expected);
   });
 });

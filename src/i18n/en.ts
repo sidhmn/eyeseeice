@@ -1,0 +1,167 @@
+/** All text on the site. TypeScript requires every other language to have the same entries. */
+export const en = {
+  language: 'Language',
+  skipToContent: 'Skip to content',
+  loading: 'Loading…',
+  refresh: 'Refresh',
+  photoOf: (location: string) => `Submitted for ${location}`,
+
+  demo: {
+    label: 'Portfolio demo.',
+    fictional: 'Every sighting here is fictional.',
+    connected:
+      'Reports are sent to our server and deleted after about six hours. Don’t send real ones.',
+    offline: 'Nothing you enter leaves this browser.',
+  },
+  nav: { label: 'Main', redCards: 'Red cards', report: 'Report', activity: 'Activity' },
+  welcome: {
+    title: 'Welcome',
+    intro:
+      'See how a community could share immigration enforcement sightings, with every report checked before it goes public.',
+    start: 'Try the demo',
+    rights: 'Know your rights',
+  },
+  notFound: {
+    title: 'Page not found',
+    text: 'That page doesn’t exist.',
+    link: 'See recent activity',
+  },
+  redCards: {
+    title: 'Red cards',
+    intro:
+      'The Immigrant Legal Resource Center’s red cards help people assert their rights and defend themselves in many situations, such as when ICE agents go to a home.',
+    link: 'Get a card from ILRC',
+    listTitle: 'Languages include',
+    languages: [
+      'Amharic', 'Arabic', 'Chinese', 'English', 'Farsi', 'French', 'Haitian Creole', 'Hmong',
+      'Khmer', 'Korean', 'Pashto', 'Portuguese', 'Punjabi', 'Russian', 'Spanish', 'Tagalog',
+      'Tigrinya', 'Ukrainian', 'Vietnamese',
+    ],
+  },
+  activity: {
+    title: 'Activity',
+    recent: 'Recent sightings',
+    recentFailed: 'We couldn’t load recent sightings. Try refreshing.',
+    recentEmpty: 'No sightings in the last six hours.',
+    own: 'Your reports',
+    ownEmpty: 'You haven’t sent a report yet.',
+    ownLink: 'Report a sighting',
+    samples: 'Sample sightings',
+    sent: 'Sent for review',
+    ownPin: (location: string) => `Your report: ${location}`,
+    samplePin: (location: string) => `Sample: ${location}`,
+  },
+  samples: {
+    plaza: {
+      location: 'Example Plaza, north entrance',
+      description: 'Two marked vehicles parked by the north entrance. No activity seen so far.',
+    },
+    station: {
+      location: 'Sample Street Station',
+      description: 'Four officers talking to people near the ticket machines.',
+    },
+    park: {
+      location: 'Placeholder Park',
+      description: 'One unmarked van by the playground. It left after about ten minutes.',
+    },
+  },
+  time: {
+    justNow: 'Just now',
+    minutesAgo: (count: number) => `${count} min ago`,
+    hoursAgo: (count: number) => `${count} hr ago`,
+    daysAgo: (count: number) => (count === 1 ? '1 day ago' : `${count} days ago`),
+    expired: 'expired',
+    minutesLeft: (count: number) => `${count} min left`,
+    hoursLeft: (count: number) => `${count} hr left`,
+  },
+  map: {
+    label: 'Map',
+    open: 'Open map',
+    close: 'Close map',
+    loading: 'Loading map…',
+    privacy: 'The map comes from OpenStreetMap, which will see your IP address and the area you view.',
+    pinAtCenter: 'Put the pin at the map’s center',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    closePopup: 'Close',
+    contributors: 'contributors',
+  },
+  report: {
+    title: 'Report a sighting',
+    location: 'Location',
+    pin: 'Map pin (optional)',
+    choosePin: 'Choose on map',
+    pinLabel: 'Your pin',
+    pinSet: (latitude: number, longitude: number) =>
+      `Pin set at ${latitude}, ${longitude}, rounded to about 100 meters.`,
+    removePin: 'Remove pin',
+    description: 'What did you see?',
+    photo: 'Photo (optional)',
+    photoHint: 'JPG, PNG or WebP, up to 10 MB. Location data is removed from the photo.',
+    photoPreparing: 'Preparing photo…',
+    photoAlt: 'Your selected photo',
+    removePhoto: 'Remove photo',
+    submit: 'Submit report',
+    sending: 'Sending…',
+  },
+  fieldErrors: {
+    location: {
+      missing: 'Enter a location.',
+      'too-long': 'Keep the location to 120 characters.',
+    },
+    description: {
+      missing: 'Describe what you saw.',
+      'too-long': 'Keep the description to 500 characters.',
+    },
+  },
+  photoErrors: {
+    type: 'Choose a JPG, PNG or WebP photo.',
+    size: 'Choose a photo smaller than 10 MB.',
+    unreadable: 'That photo could not be read. Try another one.',
+  },
+  submitErrors: {
+    limit: 'Too many reports have been sent recently. Try again in an hour.',
+    invalid: 'The server could not accept this report. Check it and try again.',
+    connection: 'We couldn’t reach the server. Check your connection and try again.',
+    failed: 'Your report could not be saved. Try again.',
+  },
+  moderate: {
+    title: 'Moderate reports',
+    noServer: 'Moderation needs a server, and this demo isn’t connected to one.',
+    checking: 'Checking your access…',
+    checkFailed: 'We couldn’t check your access.',
+    tryAgain: 'Try again',
+    notModerator: 'This account isn’t a moderator. Ask the project owner to add you.',
+    signInIntro: 'Sign in with the account the project owner gave you.',
+    email: 'Email',
+    password: 'Password',
+    signIn: 'Sign in',
+    signingIn: 'Signing in…',
+    signOut: 'Sign out',
+    show: 'Show reports',
+    tabs: {
+      pending: { label: 'Pending', empty: 'Nothing to review.' },
+      approved: { label: 'Published', empty: 'Nothing is published right now.' },
+      rejected: { label: 'Rejected', empty: 'No rejected reports.' },
+    },
+    loadFailed: 'We couldn’t load the reports. Try refreshing.',
+    saveFailed: 'That decision wasn’t saved. Try again.',
+    done: {
+      approved: (location: string) => `Published: ${location}`,
+      rejected: (location: string) => `Rejected: ${location}`,
+      conflict: (location: string) => `Already changed by someone else: ${location}`,
+    },
+    photoMissing: 'This report’s photo didn’t load, so it can’t be approved yet. Try refreshing.',
+    checkPin: 'Check the map pin',
+    approve: 'Approve',
+    reject: 'Reject',
+    takeDown: 'Take down',
+  },
+  signInErrors: {
+    credentials: 'That email or password is incorrect.',
+    attempts: 'Too many attempts. Wait a few minutes and try again.',
+    failed: 'We couldn’t sign you in. Check your connection and try again.',
+  },
+};
+
+export type Messages = typeof en;

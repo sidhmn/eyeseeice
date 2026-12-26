@@ -1,23 +1,26 @@
 import { Link } from 'react-router';
 import eye from '../assets/eye-black.png';
 import { DemoNotice } from '../components/DemoNotice';
+import { LanguageSelect } from '../components/LanguageSelect';
 import { PageTitle } from '../components/PageTitle';
+import { useText } from '../i18n/language';
 
 export function WelcomePage() {
+  const { welcome: text } = useText();
   return (
     <div className="welcome">
-      <DemoNotice />
+      <header>
+        <DemoNotice />
+      </header>
       <main>
         <img src={eye} alt="" width="637" height="392" />
-        <PageTitle title="Welcome">EyeSeeICE</PageTitle>
-        <p>
-          See how a community could share immigration enforcement sightings, with every report
-          checked before it goes public.
-        </p>
+        <PageTitle title={text.title}>EyeSeeICE</PageTitle>
+        <p>{text.intro}</p>
+        <LanguageSelect />
         <Link className="button" to="/report">
-          Try the demo
+          {text.start}
         </Link>
-        <Link to="/red-cards">Know your rights</Link>
+        <Link to="/red-cards">{text.rights}</Link>
       </main>
     </div>
   );
