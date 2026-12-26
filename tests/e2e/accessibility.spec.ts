@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
+
+// Checks the settled page rather than a frame of its entrance animation.
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 async function expectAccessible(page: Page) {
   const { violations } = await new AxeBuilder({ page })
@@ -28,7 +31,6 @@ for (const locale of ['en-US', 'es-MX']) {
 }
 
 test('the form stays accessible with errors, a photo and the map open', async ({ page }) => {
-  await page.route('https://tile.openstreetmap.org/**', (route) => route.abort());
   await page.goto('/report');
   await page.getByRole('button', { name: 'Submit report' }).click();
   await page.getByLabel('Photo (optional)').setInputFiles('tests/e2e/fixtures/gps.jpg');

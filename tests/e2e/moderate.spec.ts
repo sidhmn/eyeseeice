@@ -1,4 +1,4 @@
-import { expect, type Page, type Route, test } from '@playwright/test';
+import { expect, type Page, pixel, type Route, test } from './fixtures';
 
 // Uses the build that has a server configured, with a small fake of the Supabase API.
 test.use({ baseURL: 'http://localhost:4174' });
@@ -27,11 +27,6 @@ const row = (id: string, status: string, photo = false): Row => ({
   latitude: photo ? 42.36 : null,
   longitude: photo ? -71.05 : null,
 });
-
-const pixel = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64',
-);
 
 async function fakeServer(page: Page, options: { moderator?: boolean; photos?: boolean } = {}) {
   const { moderator = true, photos = true } = options;
@@ -159,9 +154,6 @@ test('a decision that fails to save stays in the list', async ({ page }) => {
 });
 
 test('a moderator can check where the pin is', async ({ page }) => {
-  await page.route('https://tile.openstreetmap.org/**', (route) =>
-    route.fulfill({ contentType: 'image/png', body: pixel }),
-  );
   await fakeServer(page);
   await signIn(page);
   await page.getByRole('button', { name: 'Check the map pin' }).click();

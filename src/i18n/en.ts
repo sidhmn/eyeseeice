@@ -79,7 +79,7 @@ export const en = {
     open: 'Open map',
     close: 'Close map',
     loading: 'Loading map…',
-    privacy: 'The map comes from OpenStreetMap, which will see your IP address and the area you view.',
+    privacy: 'The map comes from OpenStreetMap, which can see your IP address and the area you view.',
     pinAtCenter: 'Put the pin at the map’s center',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',

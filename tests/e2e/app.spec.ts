@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test, TILE_HOST } from './fixtures';
 
 const gpsPhoto = 'tests/e2e/fixtures/gps.jpg';
 
@@ -9,12 +9,14 @@ async function fillReport(page: Page, location: string, description: string) {
 }
 
 for (const path of ['/', '/report', '/activity', '/red-cards', '/moderate']) {
-  test(`${path} loads cleanly, stays local and fits the screen`, async ({ page, baseURL }) => {
+  test(`${path} loads cleanly, contacts nobody unexpected and fits the screen`, async ({ page, baseURL }) => {
     const problems: string[] = [];
     page.on('pageerror', (error) => problems.push(error.message));
     page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
     page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
     page.on('request', (r) => {
+      // Only the activity page opens the map by itself.
+      if (path === '/activity' && r.url().startsWith(TILE_HOST)) return;
       if (!r.url().startsWith(baseURL!) && !r.url().startsWith('data:'))
         problems.push(`third party: ${r.url()}`);
     });
@@ -46,6 +48,17 @@ test('navigation reaches every page', async ({ page }) => {
   ] as const) {
     await nav.getByRole('link', { name: link }).click();
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+  }
+});
+
+test('the tab marker follows the current page', async ({ page }) => {
+  await page.goto('/red-cards');
+  const marker = page.locator('.tab-marker');
+  for (const name of ['Report', 'Activity', 'Red cards']) {
+    const tab = page.getByRole('navigation').getByRole('link', { name });
+    await tab.click();
+    const target = (await tab.boundingBox())!.x;
+    await expect.poll(async () => Math.abs((await marker.boundingBox())!.x - target)).toBeLessThan(2);
   }
 });
 

@@ -1,11 +1,15 @@
 :root {
   --ink: #000;
-  --panel: #161616;
+  --panel: #181818;
+  --raised: #2b2b2b;
   --line: #6f6f6f;
   --text: #fff;
   --muted: #b8b8b8;
   --red: #d90000;
   --red-text: #ff6b6b;
+  --round: 1.5rem;
+  --round-small: 1rem;
+  --flow: cubic-bezier(0.22, 1, 0.36, 1);
   --display: 'Archivo Variable', sans-serif;
   color: var(--text);
   background: var(--ink);
@@ -45,7 +49,7 @@ h1,
 
 h1 {
   margin: 0 0 1.25rem;
-  font-size: clamp(1.75rem, 7vw, 2.5rem);
+  font-size: clamp(1.75rem, 1.25rem + 2.6vw, 3rem);
   line-height: 1.1;
   text-wrap: balance;
 }
@@ -56,34 +60,58 @@ h2 {
 }
 
 .demo-notice {
-  margin: 0;
-  padding: 0.5rem 1rem;
   background: #fff;
   color: #000;
   font-size: 0.875rem;
   text-align: center;
 }
 
+.demo-notice p {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0.625rem 1.25rem 0.25rem;
+  text-wrap: balance;
+}
+
+/* The curve is drawn in the notice's color, on top of the page's. */
+.notice-edge {
+  display: block;
+  width: 100%;
+  height: clamp(1.5rem, 4vw, 3rem);
+  background: var(--ink);
+  fill: #fff;
+}
+
 .button {
   display: inline-block;
-  padding: 0.75rem 1.25rem;
-  border: 2px solid var(--red);
-  border-radius: 6px;
+  padding: 0.75rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
   background: var(--red);
   color: #fff;
   font: inherit;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    background-color 0.25s,
+    transform 0.4s var(--flow);
 }
 
 .button:hover {
   background: #b00000;
 }
 
+.button:active {
+  transform: scale(0.96);
+}
+
 .button.secondary {
-  border-color: var(--line);
-  background: transparent;
+  background: var(--raised);
+}
+
+.button.secondary:hover {
+  background: #3d3d3d;
 }
 
 .button:disabled {
@@ -99,7 +127,8 @@ h2 {
 .skip-link {
   position: absolute;
   z-index: 1;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0 0 var(--round-small) 0;
   background: #fff;
   color: #000;
 }
@@ -116,9 +145,9 @@ h2 {
 }
 
 .language select {
-  padding: 0.5rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 999px;
   background: #fff;
   color: #000;
   font: inherit;
@@ -148,6 +177,22 @@ h2 {
   color: #fff;
 }
 
+.welcome .notice-edge {
+  background: #fff;
+  fill: #000;
+}
+
+.welcome-waves {
+  display: block;
+  width: 100%;
+  height: clamp(6rem, 18svh, 14rem);
+  overflow: hidden;
+}
+
+.welcome-waves .ribbon {
+  fill: var(--red);
+}
+
 .welcome main {
   flex: 1;
   display: flex;
@@ -157,12 +202,12 @@ h2 {
   gap: 1.25rem;
   max-width: 28rem;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: 0.5rem 1.5rem 1rem;
   text-align: center;
 }
 
 .welcome h1,
-.welcome p {
+.welcome main p {
   margin: 0;
 }
 
@@ -174,7 +219,7 @@ h2 {
 .shell main {
   max-width: 40rem;
   margin: 0 auto;
-  padding: 1.5rem 1rem 8rem;
+  padding: 1.5rem 1rem 9rem;
 }
 
 .site-header {
@@ -184,7 +229,7 @@ h2 {
   gap: 0.5rem 1rem;
   max-width: 40rem;
   margin: 0 auto;
-  padding: 1rem 1rem 0;
+  padding: 0.25rem 1rem 0;
 }
 
 .brand {
@@ -198,26 +243,43 @@ h2 {
   width: 4rem;
 }
 
+/* Floats above the page. The marker slides between the three equal tabs. */
 .tab-bar {
   position: fixed;
-  inset: auto 0 0;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  left: 50%;
   display: flex;
-  justify-content: center;
-  padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid #333;
+  width: min(24rem, 100% - 1.5rem);
+  padding: 0.375rem;
+  border-radius: 999px;
   background: var(--panel);
+  box-shadow:
+    0 0 0 1px #3a3a3a,
+    0 0.5rem 2rem #000;
+  transform: translateX(-50%);
 }
 
 .tab-bar a {
-  flex: 0 1 9rem;
+  width: calc(100% / 3);
+  border-radius: 999px;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.625rem 0.25rem;
-  border-top: 3px solid transparent;
+  gap: 0.125rem;
+  padding: 0.5rem 0.25rem;
   font-size: 0.8125rem;
   text-decoration: none;
+}
+
+.tab-marker {
+  position: absolute;
+  inset: 0.375rem auto 0.375rem 0.375rem;
+  border-radius: 999px;
+  width: calc((100% - 0.75rem) / 3);
+  background: #3a3a3a;
+  transform: translateX(calc(var(--tab) * 100%));
+  transition: transform 0.5s var(--flow);
 }
 
 .tab-bar a:focus-visible {
@@ -225,7 +287,6 @@ h2 {
 }
 
 .tab-bar a.active {
-  border-color: var(--red);
   font-weight: 700;
 }
 
@@ -237,9 +298,9 @@ h2 {
 
 .plus {
   width: 1.75rem;
-  border-radius: 6px;
-  background: #fff;
-  color: #000;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.65rem;
@@ -261,12 +322,35 @@ h2 {
 .field input,
 .field textarea {
   width: 100%;
-  padding: 0.75rem;
+  padding: 0.75rem 1rem;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--round-small);
   background: var(--panel);
   color: inherit;
   font: inherit;
+  transition: border-color 0.25s;
+}
+
+.field input:hover,
+.field textarea:hover {
+  border-color: #fff;
+}
+
+.field input[type='file'] {
+  padding: 0.5rem;
+  border-radius: 999px;
+}
+
+.field ::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--raised);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .field textarea {
@@ -299,11 +383,13 @@ h2 {
 .preview img {
   max-height: 20rem;
   margin-bottom: 0.75rem;
-  border-radius: 6px;
+  border-radius: var(--round);
 }
 
 /* Activity */
 .reports {
+  display: grid;
+  gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -312,8 +398,9 @@ h2 {
 .reports li {
   display: flex;
   gap: 1rem;
-  padding: 1rem 0;
-  border-top: 1px solid #333;
+  padding: 1rem 1.25rem;
+  border-radius: var(--round);
+  background: var(--panel);
   overflow-wrap: anywhere;
 }
 
@@ -325,7 +412,7 @@ h2 {
   flex: none;
   width: 6rem;
   height: 6rem;
-  border-radius: 6px;
+  border-radius: var(--round-small);
   object-fit: cover;
 }
 
@@ -360,8 +447,14 @@ h2 {
   height: 22rem;
   max-height: 60svh;
   margin: 0.75rem 0;
-  border-radius: 6px;
+  border-radius: var(--round);
   color: #000;
+}
+
+/* Keeps the map's credit clear of the rounded corner. */
+.map .leaflet-control-attribution {
+  padding: 0.125rem 1.25rem 0.125rem 0.75rem;
+  border-radius: var(--round-small) 0 0;
 }
 
 .map .map-pin {
@@ -374,18 +467,22 @@ h2 {
 /* Moderation */
 .filters {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--panel);
 }
 
 .filters button {
   padding: 0.5rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  border: 0;
+  border-radius: 999px;
   background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
+  transition: background-color 0.3s;
 }
 
 .filters button[aria-pressed='true'] {
@@ -418,6 +515,10 @@ h2 {
   align-self: flex-start;
 }
 
+.review .map-panel {
+  margin-top: 0.75rem;
+}
+
 section + .button {
   margin-top: 1.5rem;
 }
@@ -430,7 +531,50 @@ section + .button {
 
 /* Red cards */
 .languages {
-  columns: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin: 0;
-  padding-left: 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.languages li {
+  padding: 0.375rem 1rem;
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+/* Motion, only for people who have not asked their device to reduce it. */
+@media (prefers-reduced-motion: no-preference) {
+  .page {
+    animation: rise 0.6s var(--flow);
+  }
+
+  .welcome-waves path {
+    animation: sweep 1.4s var(--flow);
+  }
+
+  .welcome-waves .ribbon {
+    animation-duration: 2s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: translateY(100%);
+  }
 }

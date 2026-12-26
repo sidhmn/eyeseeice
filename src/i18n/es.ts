@@ -88,7 +88,7 @@ export const es: Messages = {
     open: 'Abrir el mapa',
     close: 'Cerrar el mapa',
     loading: 'Cargando el mapa…',
-    privacy: 'El mapa viene de OpenStreetMap, que verá tu dirección IP y la zona que consultes.',
+    privacy: 'El mapa viene de OpenStreetMap, que puede ver tu dirección IP y la zona que consultes.',
     pinAtCenter: 'Poner el marcador en el centro del mapa',
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',

@@ -4,9 +4,14 @@ import type { MapViewProps } from './MapView';
 
 const MapView = lazy(() => import('./MapView'));
 
-/** Contacts the map provider only after the visitor chooses to open the map. */
-export function MapPanel({ openLabel, ...map }: MapViewProps & { openLabel: string }) {
-  const [open, setOpen] = useState(false);
+interface MapPanelProps extends MapViewProps {
+  openLabel: string;
+  /** Contacts the map provider as soon as the page loads, instead of when the visitor chooses. */
+  startOpen?: boolean;
+}
+
+export function MapPanel({ openLabel, startOpen = false, ...map }: MapPanelProps) {
+  const [open, setOpen] = useState(startOpen);
   const text = useText();
 
   return (
@@ -19,14 +24,13 @@ export function MapPanel({ openLabel, ...map }: MapViewProps & { openLabel: stri
       >
         {open ? text.map.close : openLabel}
       </button>
-      {open ? (
+      {open && (
         <Suspense fallback={<p role="status">{text.map.loading}</p>}>
           {/* The key redraws the map's own controls when the language changes. */}
           <MapView key={text.language} {...map} />
         </Suspense>
-      ) : (
-        <p className="hint">{text.map.privacy}</p>
       )}
+      <p className="hint">{text.map.privacy}</p>
     </div>
   );
 }

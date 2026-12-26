@@ -32,7 +32,7 @@ export function ActivityPage({ ownReports }: { ownReports: Report[] }) {
   return (
     <>
       <PageTitle title={text.activity.title} />
-      <MapPanel openLabel={text.map.open} pins={pins} />
+      <MapPanel startOpen openLabel={text.map.open} pins={pins} />
 
       {server && (
         <section aria-labelledby="recent-heading">
