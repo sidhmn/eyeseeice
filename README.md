@@ -3,7 +3,7 @@
 A portfolio demo of a community sighting tool where a moderator reviews every report before it goes
 public. **All sightings are fictional.**
 
-![Four phone screens: welcome, the report form in Spanish, the activity feed and the moderator page](docs/screenshots.png)
+![Four phone screens: welcome, the report form in Spanish, red cards and the moderator page](docs/screenshots.png)
 
 It started as a hackathon prototype in February 2025: four static pages with a report form that did
 nothing. This version was rebuilt with a working backend.

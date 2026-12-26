@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, useLayoutEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import eye from '../assets/eye-white.png';
 import activityIcon from '../assets/icon-activity.png';
@@ -7,10 +7,14 @@ import { useText } from '../i18n/language';
 import { DemoNotice } from './DemoNotice';
 import { LanguageSelect } from './LanguageSelect';
 
+/** In the order they appear in the tab bar. */
+const TABS = ['/red-cards', '/report', '/activity'];
+
 export function Layout() {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
   const text = useText();
+  const activeTab = TABS.indexOf(pathname.replace(/\/$/, ''));
   const mainRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
@@ -36,9 +40,15 @@ export function Layout() {
         </div>
       </header>
       <main id="main" ref={mainRef} tabIndex={-1}>
-        <Outlet />
+        {/* The key replays the entrance on every page change. */}
+        <div className="page" key={pathname}>
+          <Outlet />
+        </div>
       </main>
       <nav className="tab-bar" aria-label={text.nav.label}>
+        {activeTab >= 0 && (
+          <span className="tab-marker" style={{ '--tab': activeTab } as CSSProperties} />
+        )}
         <NavLink to="/red-cards">
           <img src={redCardsIcon} alt="" width="94" height="79" />
           {text.nav.redCards}

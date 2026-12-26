@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import eye from '../assets/eye-black.png';
+import { WelcomeWaves } from '../components/Curves';
 import { DemoNotice } from '../components/DemoNotice';
 import { LanguageSelect } from '../components/LanguageSelect';
 import { PageTitle } from '../components/PageTitle';
@@ -22,6 +23,7 @@ export function WelcomePage() {
         </Link>
         <Link to="/red-cards">{text.rights}</Link>
       </main>
+      <WelcomeWaves />
     </div>
   );
 }

@@ -51,6 +51,17 @@ test('navigation reaches every page', async ({ page }) => {
   }
 });
 
+test('the tab marker follows the current page', async ({ page }) => {
+  await page.goto('/red-cards');
+  const marker = page.locator('.tab-marker');
+  for (const name of ['Report', 'Activity', 'Red cards']) {
+    const tab = page.getByRole('navigation').getByRole('link', { name });
+    await tab.click();
+    const target = (await tab.boundingBox())!.x;
+    await expect.poll(async () => Math.abs((await marker.boundingBox())!.x - target)).toBeLessThan(2);
+  }
+});
+
 test('a new page opens at the top', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 400 });
   await page.goto('/report');
