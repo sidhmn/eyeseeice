@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('choosing Spanish changes every page and is remembered', async ({ page }) => {
   await page.goto('/');

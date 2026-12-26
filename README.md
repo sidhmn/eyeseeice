@@ -22,7 +22,8 @@ nothing. This version was rebuilt with a working backend.
 - **The database enforces the rules**, not the website. Row-level security decides who sees what.
 - **Collect as little as possible.** No accounts or phone numbers for visitors. Photos lose their
   metadata, pins are rounded to about 100 meters, and reports are deleted after they expire.
-- **Third parties are opt-in.** Fonts are hosted here, and the map loads only when opened.
+- **Few third parties.** Fonts are hosted here. The only outside service visitors contact is
+  OpenStreetMap, on the Activity page or when they open a map elsewhere, and the page says so.
 
 Built with React, TypeScript, Vite, Leaflet and Supabase. Tested with Vitest, Playwright and axe.
 
@@ -101,8 +102,9 @@ already has a photo's link can open it for up to ten more minutes.
 
 ## Map
 
-The map uses Leaflet with images from OpenStreetMap, which sees the IP address of anyone who opens
-it. It therefore loads only when someone chooses to open it. Pins are optional and rounded to about
+The map uses Leaflet with images from OpenStreetMap, which sees the IP address of anyone who
+views it. It is open from the start on the Activity page. On the report form and moderator page it
+loads only when someone opens it. Pins are optional and rounded to about
 100 meters before they leave the browser. OpenStreetMap's free image server is meant for light use,
 so a busy site needs a paid provider.
 

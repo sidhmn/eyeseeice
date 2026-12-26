@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './fixtures';
 
 // Uses the build that has a server configured. The server itself is faked here;
 // tests/stack covers the real one.

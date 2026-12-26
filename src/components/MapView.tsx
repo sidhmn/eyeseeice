@@ -30,12 +30,18 @@ export default function MapView({ pins, onPick }: MapViewProps) {
       attribution: `© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ${text.contributors}`,
     }).addTo(map);
     if (pins.length === 0) map.setView(BOSTON, 12);
-    else map.fitBounds(L.latLngBounds(pins.map(toLatLng)), { maxZoom: 14, padding: [40, 40] });
+    else showPins(map, pins);
+  });
+  // Reports can arrive after the map opens. While someone is choosing a spot, leave the view alone.
+  const keepPinsInView = useEffectEvent((map: L.Map) => {
+    if (!onPick && pins.length > 0) showPins(map, pins);
   });
   const pick = useEffectEvent((spot: L.LatLng) => onPick?.(toPin(spot)));
 
   useEffect(() => {
     const map = L.map(container.current!, { zoomControl: false });
+    // Otherwise scrolling down the page would zoom the map as the pointer passes over it.
+    map.scrollWheelZoom.disable();
     setUp(map);
     map.on('click', (event) => pick(event.latlng));
     mapRef.current = map;
@@ -45,7 +51,9 @@ export default function MapView({ pins, onPick }: MapViewProps) {
   }, []);
 
   useEffect(() => {
-    const markers = L.layerGroup(pins.map(createMarker)).addTo(mapRef.current!);
+    const map = mapRef.current!;
+    const markers = L.layerGroup(pins.map(createMarker)).addTo(map);
+    keepPinsInView(map);
     return () => {
       markers.remove();
     };
@@ -70,6 +78,14 @@ export default function MapView({ pins, onPick }: MapViewProps) {
 function toPin(spot: L.LatLng): Pin {
   const { lat, lng } = spot.wrap();
   return roundPin({ latitude: lat, longitude: lng });
+}
+
+function showPins(map: L.Map, pins: MapPin[]) {
+  map.fitBounds(L.latLngBounds(pins.map(toLatLng)), {
+    maxZoom: 14,
+    padding: [40, 40],
+    animate: false,
+  });
 }
 
 const toLatLng = ({ latitude, longitude }: Pin): L.LatLngTuple => [latitude, longitude];
